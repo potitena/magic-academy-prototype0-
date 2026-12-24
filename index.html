@@ -125,7 +125,7 @@ svg text{fill:var(--text);font-size:11px}
 <header>
   <div>
     <h1>歴史を紡ぐ魔法学園 <span style="color:var(--accent)">Prototype 0</span></h1>
-    <div class="sub">v1.87.0 多方面戦争版／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
+    <div class="sub">v1.87.1 終了画面スクロール枠版／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
   </div>
   <div class="row" id="savebar"></div>
 </header>
@@ -3065,7 +3065,8 @@ function maintenanceWarningHtml(){
  if(!warns.length)return `<p class="small">維持費（季節精算）：資金${m.funds}・資材${m.materials}／手持ちで約${m.funds?Math.floor(a.funds/m.funds):'∞'}回分</p>`;
  return warns.map(w=>`<p style="background:#5a1f1f;color:#ffd7d7;padding:8px;border-radius:8px;font-weight:bold">${w}</p>`).join('');
 }
-/* v1.87.0: 卒業生メッセージ一覧は高さ上限＋枠内スクロール＋件数・絞り込み・重要表示 */
+/* v1.87.0: 卒業生メッセージ一覧は高さ上限＋枠内スクロール＋件数・絞り込み・重要表示
+   v1.87.1: 「2世代の歴史が紡がれました」終了画面も同じ形にする（本人の指示） */
 let gradMsgFilter='all';
 function setGradMsgFilter(f){gradMsgFilter=f;render()}
 function gradMsgKind(line){
@@ -3180,7 +3181,7 @@ function renderHome(){
     </div>`;
   }else if(S.phase==='ending'){
     playHtml+=`<div class="card"><h2>2世代の歴史が紡がれました</h2>
-      ${S.lastResult?`<div class="result">${esc(S.lastResult.text).replace(/\n/g,'<br>')}</div>`:''}
+      ${S.lastResult?graduateMessagesHtml(S.lastResult.title||'卒業生からの知らせ',S.lastResult.text):''}
       <p>学園史・因果グラフで、どの選択がどの結果につながったか振り返ってください。</p>
       <h3>プレイテスト質問</h3>
       <ol>
@@ -3655,7 +3656,7 @@ function renderWar(){
     if(warn.length)return '宣戦布告の予兆が出ています（'+warn.join('、')+'）。外交・贈り物で関係を-2以上に戻せば回避できます。戦うなら防衛力と資源を整えてください。';
     const camp=fronts.find(a=>a.campaign);
     if(camp)return esc(camp.country)+'への侵攻作戦（TA）が進行中です（旧セーブの作戦は週ごとに進みます）。きつければ撤退・停戦・講和も選べます。';
-    if(fronts.length)return '戦争中です（'+fronts.map(a=>esc(a.country)).join('、')+'）。下の各戦線で部隊編成を選んで侵攻作戦（TA）を開始するか、きつければ停戦・講和を選んでください。勝ち続けて相手戦力を削ると傘下化／併合が選べるようになります。';
+    if(fronts.length)return '戦争中です（'+fronts.map(a=>esc(a.country)).join('、')+'）。下の各戦線で部隊編成を選んで「侵攻作戦を開始する（TA）」を押すと、その場で戦闘が始まります。きつければ停戦・講和を選んでください。勝ち続けて相手戦力を削ると傘下化／併合が選べるようになります。';
     const need=rel<=-4?40:55;
     if(power>=need&&!warIsConquered(name)&&warTruceLeft(name)<=0)return '学園の戦力'+power+'で、対象国「'+esc(name)+'」へ宣戦布告できます（必要'+need+'）。下の「宣戦布告する」から戦争を始められます。まずは挑発から始めることもできます。';
     return 'まだ宣戦布告の戦力に届いていません（現在'+power+'／必要'+need+'、関係-4以下なら必要40）。今できるのは「国境紛争・挑発する」で相手に先に手を出させるか、防衛力・軍事施設・生徒数を上げて戦力を伸ばすことです。';
@@ -3665,7 +3666,7 @@ function renderWar(){
   <ol style="margin:6px 0;padding-left:22px">
   <li>下の「対象国を選ぶ」で攻めたい国を選ぶ</li>
   <li>「国境紛争・挑発する」を重ねて相手に先に手を出させるか、戦力を上げて「宣戦布告する」（挑発は最初から選択可、宣戦布告は戦力55以上、関係-4以下なら40以上）</li>
-  <li>戦争になったら、戦争中の国の欄で部隊編成を選んで「侵攻作戦を開始する（TA）」。押したその場でWave制の攻城戦が最後まで進み、波ごとの結果が表示されます</li>
+  <li>戦争になったら、戦争中の国の欄で部隊編成を選んで「侵攻作戦を開始する（TA）」を押す。侵攻作戦を開始すると、その場で戦闘が始まります（週を終える必要はありません）。Wave制の攻城戦が最後まで進み、波ごとの結果が表示されます</li>
   <li>勝ち続けて相手戦力を削ると「傘下化」「併合」が選べるようになります。きつければ「停戦」（8週間）や「講和」で終わらせることもできます</li>
   </ol>
   <p class="small" style="margin:4px 0">軍事行動は週に1回までです。複数国と同時戦争もできますが、戦力が分散して不利になります。関係が敵対（-3以下）の国は、予兆2週を経て向こうから宣戦布告してくることもあります。</p>
