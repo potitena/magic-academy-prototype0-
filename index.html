@@ -125,7 +125,7 @@ svg text{fill:var(--text);font-size:11px}
 <header>
   <div>
     <h1>歴史を紡ぐ魔法学園 <span style="color:var(--accent)">Prototype 0</span></h1>
-    <div class="sub">v1.87.2 自治学園の説明版／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
+    <div class="sub">v1.87.3 遺物による選別説明版／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
   </div>
   <div class="row" id="savebar"></div>
 </header>
@@ -1253,7 +1253,7 @@ function calEvent(id,m,w,title,desc,text,choices){
 }
 const CALENDAR_EVENTS=[
  calEvent('cal_entrance',4,1,'入学式','新入生を迎え、学園の成り立ちと中立条約を伝え、同級生と顔を合わせる式典です。',
-  '講堂に新入生と教師、各地から来た生徒たちが集まりました。創立者の名前と、国家が手を出せない中立の学園であること、そしてこの学園には校長がおらず、生徒の評議会が運営を決め、教員は授業と見守り役に徹する自治の伝統が伝えられます。',
+  '講堂に新入生と教師、各地から来た生徒たちが集まりました。創立者の名前と、国家が手を出せない中立の学園であること、そしてこの学園には校長がおらず、生徒の評議会が運営を決め、教員は授業と見守り役に徹する自治の伝統が伝えられます。あわせて、創始者が残した遺物が運営を担う生徒（評議会のメンバー）を選んでいるらしいことも伝えられますが、その詳しいことは語られません。',
   [['同級生に挨拶して回る','人間関係の土台を作る','名前と出身を聞き合い、最初の友人関係ができました。',{satisfaction:3}],
    ['学園の施設を見て回る','場所と設備を把握する','本館、寮、食堂、学部区画を見て回り、生活の見通しが立ちました。',{research:2}],
    ['教師に質問する','学園の歴史と規則を知る','中立条約と卒業生の活躍について聞き、歴史への興味が湧きました。',{reputation:1}]]),
@@ -2627,7 +2627,7 @@ function renderStart(){
   <div class="card">
     <h2>新しい学園を始める</h2>
     <p>あなたは魔法学園の生徒として入学します。3年間を過ごして卒業し、卒業生として社会に出たあと、次世代の生徒として、前世代が残した学園を引き継ぎます。</p>
-    <p>この学園には校長がいません。創立以来、生徒自身が評議会で学園の運営を決める自治の伝統があり、教員は授業と見守り役に徹します。あなたは評議会の一員として、施設・外交・防衛など学園の決定に参加します。</p>
+    <p>この学園には校長がいません。創立以来、生徒自身が評議会で学園の運営を決める自治の伝統があり、教員は授業と見守り役に徹します。あなたは評議会の一員として、施設・外交・防衛など学園の決定に参加します。評議会のメンバーは、創始者が残した遺物が運営を担う生徒を選んでいるらしい、と伝えられています。あなたが運営側の生徒として選ばれたのも、そのためだと言われています。</p>
     <p class="small">アクションや建築はありません。事件の選択と、その因果が次世代にどう残るかだけを検証する試作品です。2世代で20〜40分ほどです。</p>
     <div class="row">
       <label>学園名 <input id="aname" value="${ACADEMY_NAME_CANDIDATES[Math.floor(Math.random()*ACADEMY_NAME_CANDIDATES.length)]}" maxlength="16"></label><button type="button" onclick="randomAcademyName()">🎲 学園名ランダム</button>
@@ -3124,7 +3124,7 @@ function renderHome(){
     <details><summary style="cursor:pointer;font-weight:bold">プレイ状況・トロフィー・難易度（クリックで開く）</summary><div class="small">プレイ時間：${playTimeText()}／トロフィー：${(()=>{const t=checkTrophies();return t.length+'/77（'+(t.join('、')||'まだありません')+'）'})()}</div><div class="small">難易度：${S.difficulty||'normal'}／水脈：精霊湖地下水脈・河川通行税・魔導循環（通行税${S.waterTaxPaid?'支払済み':'未払い：水が止まり国家関係悪化'}）／Co-op：${esc(S.coopRules||'')}／7人接触条件：${esc(S.sevenConditions||'')}</div><div class="small">創始者の遺産：${esc(S.founderLegacy||'')}／歴史クレジット：${S.historyCredit||0}</div></details><details><summary style="cursor:pointer;font-weight:bold">歴史フラグ（クリックで開く）</summary><div style="margin-top:8px">${S.flags.slice(-50).map(f=>`<span class="tag gold">${esc(f)}</span>`).join('')||'<span class="small">歴史フラグはまだありません</span>'}${S.flags.length>50?`<span class="small">（直近50件／全${S.flags.length}件）</span>`:''}</div>
   </div></details></div></div>`;
   statusHtml+=`<div class="card"><h2>歴史を紡ぐ</h2><div class="small">歴史クレジット：${S.historyCredit||0}（積むほど学園評価・応募者・学科条件の緩和に効きます）／因果履歴：${historyTotal()}件（10000件でトロフィー、進捗${Math.min(100,Math.round(historyTotal()/100))}%）／学園史・世界史・人の歴史は同じイベントで辿れます。「学園史・因果グラフ」タブで年表を見てください。</div></div>`;
-  statusHtml+=`<div class="card"><h2>学園の運営について</h2><div class="small">この学園には校長がいません。創立以来、生徒自身が評議会で学園の運営を決める自治の伝統があり、教員は授業と見守り役に徹します。あなたは評議会の一員として、施設・外交・防衛など学園の決定に参加しています。</div></div>`;
+  statusHtml+=`<div class="card"><h2>学園の運営について</h2><div class="small">この学園には校長がいません。創立以来、生徒自身が評議会で学園の運営を決める自治の伝統があり、教員は授業と見守り役に徹します。あなたは評議会の一員として、施設・外交・防衛など学園の決定に参加しています。評議会のメンバーは、創始者が残した遺物が運営を担う生徒を選んでいるらしい、と伝えられています。あなたが運営側の生徒として選ばれたのも、そのためだと言われています。</div></div>`;
   statusHtml+=renderV113HomeInfo();const warn=warnings();
   if(warn.length)statusHtml+=`<div class="card"><h2>危機と予兆</h2>${warn.map(x=>`<div class="warnText">⚠ ${esc(x)}</div>`).join('')}</div>`;
 
