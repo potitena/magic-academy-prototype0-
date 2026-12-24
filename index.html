@@ -117,7 +117,7 @@ svg text{fill:var(--text);font-size:11px}
 <header>
   <div>
     <h1>歴史を紡ぐ魔法学園 <span style="color:var(--accent)">Prototype 0</span></h1>
-    <div class="sub">v1.86.0 戦争・軍事行動版／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
+    <div class="sub">v1.86.1 戦争・侵攻TA版／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
   </div>
   <div class="row" id="savebar"></div>
 </header>
@@ -3247,6 +3247,13 @@ function warActionStatus(kind,name){
       if(a.enemyPower>a.enemyPowerInit*needRatio)reasons.push('相手の戦力がまだ残っています（相手戦力 現在'+Math.round(a.enemyPower)+'／必要'+Math.floor(a.enemyPowerInit*needRatio)+'以下）。勝って相手戦力を削ると選べます');
     }
   }
+  if(kind==='assault'){
+    if(!w.active)reasons.push('現在戦争中ではありません。宣戦布告するか、挑発を重ねて戦争状態にすると侵攻作戦（TA）を始められます');
+    else if(w.active.campaign)reasons.push('現在侵攻作戦中です（'+w.active.campaign.cleared+'/'+w.active.campaign.totalWaves+'波）。作戦が終わると次を選べます');
+    else if(w.active.ceasefireWeeks>0)reasons.push('停戦中です（残り'+w.active.ceasefireWeeks+'週）。停戦が明けると侵攻できます');
+    const cost={funds:30,food:20,materials:10};
+    if(!warCanPay(cost))reasons.push('出撃費用が足りません（'+warCostShortage(cost)+'）');
+  }
   if(kind==='ceasefire'||kind==='peace'){
     if(!w.active)reasons.push('現在戦争中ではありません');
     else if(kind==='ceasefire'&&w.active.ceasefireWeeks>0)reasons.push('すでに停戦中です（残り'+w.active.ceasefireWeeks+'週）');
@@ -3262,7 +3269,7 @@ function warLockedNotice(el){warNotice=el?el.getAttribute('title'):'';render()}
 function setWarCountry(name){warCountry=name;warNotice='';render()}
 function warStart(name,cause){
   const w=ensureWar();const enemy=countryWarPower(name);
-  w.active={country:name,cause,weeks:0,wins:0,losses:0,score:0,enemyPower:enemy,enemyPowerInit:enemy,ceasefireWeeks:0,startedGen:S.generation,startedTurn:S.turn};
+  w.active={country:name,cause,weeks:0,wins:0,losses:0,score:0,enemyPower:enemy,enemyPowerInit:enemy,ceasefireWeeks:0,startedGen:S.generation,startedTurn:S.turn,formation:'balance',campaign:null,prepWeeks:0};
   w.provoke[name]=0;S.countryState[name]='戦争中（学園と）';
   const flag=cause==='declare'?'war_started_by_academy':'war_provoked_into';
   const title=cause==='declare'?name+'へ宣戦布告':name+'が先に手を出し戦争勃発';
@@ -3348,7 +3355,94 @@ function warWithdrawMercenary(){
   addHistory('義勇軍を撤退',['world','academy'],[],[player()?player().id:null].filter(Boolean),'mercenary_withdraw',text,{reputation:-2},[],[]);
   applyChanges({reputation:-2});w.mercenary=null;warLog(text);warNotice=text;
   saveLocal(true);render();
+}/* v1.86.1 侵攻TA：こちらから攻め込む場合はTD（防衛戦）と同じ流れにする（本人の決定）。
+   予兆・準備（部隊編成・配置）→Wave制の戦闘（10波ごとに中ボス級、最後にボス級）→後処理。
+   Prototype 0では週単位の戦況進行として表現する。制限時間は入れない（未決定）。 */
+const WAR_FORMATIONS={
+  assault:{label:'攻勢型',desc:'前衛に戦士・騎士を厚く配置。戦力+15%、戦費+50%、戦利品+30%。',power:1.15,cost:1.5,loot:1.3,wavesPerWeek:6,damage:1},
+  balance:{label:'バランス型',desc:'前衛・後衛・補給を均等に配置。補正なし。',power:1,cost:1,loot:1,wavesPerWeek:5,damage:1},
+  guard:{label:'守勢型',desc:'盾と結界を厚く配置。戦力+5%、被害半減、進行は遅い（週4波）。',power:1.05,cost:1,loot:0.8,wavesPerWeek:4,damage:0.5},
+  supply:{label:'補給型',desc:'補給線を厚く配置。戦費半減、敗北波の被害が小さい。',power:0.95,cost:0.5,loot:0.9,wavesPerWeek:5,damage:0.7}
+};
+function warFormation(a){return WAR_FORMATIONS[(a&&a.formation)||'balance']||WAR_FORMATIONS.balance}
+function warSetFormation(key){
+  const w=ensureWar();if(!w.active||w.active.campaign)return;
+  if(!WAR_FORMATIONS[key])return;
+  w.active.formation=key;warNotice='部隊編成を'+WAR_FORMATIONS[key].label+'にしました。'+WAR_FORMATIONS[key].desc;
+  saveLocal(true);render();
 }
+function warCampaignWaves(a){
+  const range={easy:[5,15],normal:[10,30],hard:[20,50]}[S.difficulty]||[10,30];
+  const base={easy:8,normal:16,hard:28}[S.difficulty]||16;
+  const ratio=clamp(a.enemyPower/Math.max(1,academyWarPower()),0.6,1.6);
+  const major=MAJOR_COUNTRIES.includes(a.country)?1.2:1;
+  return clamp(Math.round(base*ratio*major),range[0],range[1]);
+}
+function warWaveType(wave,total){if(wave>=total)return'ボス級';if(wave%10===0)return'中ボス級';return'通常'}
+function warStartAssault(){
+  const w=ensureWar();const a=w.active;
+  const st=warActionStatus('assault',a?a.country:'');if(!st.ok){warNotice='現在は選択できません。'+st.reasons.join('／');render();return}
+  warPay({funds:30,food:20,materials:10});warMarkAction();
+  const total=warCampaignWaves(a);
+  a.campaign={totalWaves:total,cleared:0,losses:0,weeks:0,formation:a.formation||'balance'};
+  const text=a.country+'への侵攻作戦（TA）を開始しました。'+warFormation(a).label+'で全'+total+'波、10波ごとに中ボス級、最後の第'+total+'波はボス級です。週ごとに'+warFormation(a).wavesPerWeek+'波ずつ進みます。';
+  addHistory(a.country+'へ侵攻作戦開始（TA）',['world','academy'],[],[player()?player().id:null].filter(Boolean),'assault_start',text,{satisfaction:-2},['ta_assault_started'],['Wave制の攻城戦が始まる']);
+  applyChanges({satisfaction:-2});warLog(text);warNotice=text;
+  saveLocal(true);render();
+}
+function warRetreatAssault(){
+  const w=ensureWar();const a=w.active;if(!a||!a.campaign)return;
+  const c=a.campaign;a.campaign=null;a.score=clamp(a.score-10,-100,100);
+  const text=a.country+'への侵攻作戦から撤退しました（'+c.cleared+'/'+c.totalWaves+'波まで到達）。戦況スコア-10。';
+  addHistory(a.country+'侵攻作戦から撤退（TA）',['world','academy'],[],[player()?player().id:null].filter(Boolean),'assault_retreat',text,{satisfaction:-4,reputation:-2},['ta_assault_retreated'],['態勢を立て直す']);
+  applyChanges({satisfaction:-4,reputation:-2});warLog(text);warNotice=text;
+  saveLocal(true);render();
+}
+function warCampaignAftermath(a,success){
+  const c=a.campaign;const form=WAR_FORMATIONS[c.formation]||WAR_FORMATIONS.balance;a.campaign=null;
+  if(success){
+    const loot=Math.round((60+c.totalWaves*4)*form.loot),mat=Math.round((30+c.totalWaves*2)*form.loot);
+    a.score=clamp(a.score+25,-100,100);a.enemyPower=Math.max(5,Math.round(a.enemyPower*0.7));a.wins++;
+    const text=a.country+'への侵攻作戦（TA）に勝利しました（全'+c.totalWaves+'波制圧、ボス級撃破）。後処理として戦利品・賠償 資金+'+loot+'・資材+'+mat+'、評判+4。相手戦力は'+Math.round(a.enemyPower)+'まで落ち、戦況スコアは'+a.score+'です。征服・講和の条件は戦争画面で確認してください。';
+    addHistory(a.country+'侵攻作戦勝利（TA）',['world','academy'],[],[player()?player().id:null].filter(Boolean),'assault_win',text,{funds:loot,materials:mat,reputation:4,satisfaction:3},['ta_assault_won'],['征服か講和か選べる']);
+    applyChanges({funds:loot,materials:mat,reputation:4,satisfaction:3});
+    COUNTRIES.forEach(o=>{if(o.name!==a.country&&countryDistance(a.country,o.name)<=3.5)relDelta(o.name,-1)});
+    warLog(text);warNotice=text;
+  }else{
+    a.score=clamp(a.score-20,-100,100);a.losses++;
+    const text=a.country+'への侵攻作戦（TA）は失敗し、部隊は撤退しました（'+c.cleared+'/'+c.totalWaves+'波で敗北波'+c.losses+'回）。後処理として被害 資金-40・満足度-8・評判-4、戦況スコアは'+a.score+'です。';
+    addHistory(a.country+'侵攻作戦失敗（TA）',['world','academy'],[],[player()?player().id:null].filter(Boolean),'assault_lose',text,{funds:-40,satisfaction:-8,reputation:-4},['ta_assault_lost'],['立て直しが必要になる']);
+    applyChanges({funds:-40,satisfaction:-8,reputation:-4});
+    warLog(text);warNotice=text;
+  }
+}
+function warCampaignWeekly(a){
+  const c=a.campaign;const form=WAR_FORMATIONS[c.formation]||WAR_FORMATIONS.balance;c.weeks++;
+  const cost={funds:Math.round(20*form.cost),food:Math.round(15*form.cost),materials:Math.round(10*form.cost)};
+  const shortage=!warCanPay(cost);warPay(cost);
+  const power=academyWarPower()*form.power;
+  let clearedNow=0,lostNow=0;const notes=[];
+  for(let i=0;i<form.wavesPerWeek&&c.cleared<c.totalWaves&&c.losses<3;i++){
+    const wave=c.cleared+1;const type=warWaveType(wave,c.totalWaves);
+    const wavePower=a.enemyPower*(type==='ボス級'?1.5:type==='中ボス級'?1.3:1);
+    const winProb=clamp(0.5+(power-wavePower)/110,0.08,0.92);
+    if(chance(winProb)){
+      c.cleared++;clearedNow++;
+      a.enemyPower=Math.max(5,a.enemyPower-(type==='ボス級'?10:type==='中ボス級'?6:2));
+      a.score=clamp(a.score+(type==='ボス級'?8:type==='中ボス級'?4:2),-100,100);
+      if(type!=='通常')notes.push('第'+wave+'波（'+type+'）撃破');
+    }else{
+      c.losses++;lostNow++;
+      applyChanges({satisfaction:-Math.round(2*form.damage),defense:-Math.max(0,Math.round(1*form.damage))});
+      notes.push('第'+wave+'波（'+type+'）で敗北');
+    }
+  }
+  warLog(a.country+'侵攻作戦 第'+c.weeks+'週：'+clearedNow+'波制圧'+(lostNow?'・敗北'+lostNow+'波':'')+'（進捗'+c.cleared+'/'+c.totalWaves+'波、敗北累計'+c.losses+'/3、戦況'+a.score+'、相手戦力'+Math.round(a.enemyPower)+'）。戦費 資金-'+cost.funds+'・食料-'+cost.food+'・資材-'+cost.materials+'。'+notes.join('、')+(shortage?'戦費不足で部隊の士気が下がっています。':''));
+  if(shortage)applyChanges({satisfaction:-4});
+  if(c.cleared>=c.totalWaves)warCampaignAftermath(a,true);
+  else if(c.losses>=3)warCampaignAftermath(a,false);
+}
+
 function warWeeklyTick(){
   const w=ensureWar();
   /* 他国同士の戦争の発生：内戦・侵略の国を戦争として拾い、なければ低確率で新規発生 */
@@ -3390,24 +3484,16 @@ function warWeeklyTick(){
   const a=w.active;if(!a)return;
   if(a.ceasefireWeeks>0){a.ceasefireWeeks--;warLog(a.country+'との停戦中です（残り'+a.ceasefireWeeks+'週）。');if(a.ceasefireWeeks<=0)warLog(a.country+'との停戦が明け、戦争が再開しました。');return}
   a.weeks++;
-  const cost={funds:15,food:10,materials:5};
-  const shortage=!warCanPay(cost);
-  warPay(cost);
-  const power=academyWarPower();
-  const winProb=clamp(0.5+(power-a.enemyPower)/120,0.1,0.9);
-  if(chance(winProb)){
-    a.wins++;const dmg=ri(8,15);a.enemyPower=Math.max(5,a.enemyPower-dmg);a.score=clamp(a.score+ri(10,16),-100,100);
-    const loot=ri(20,50),mat=ri(10,25);
-    applyChanges({funds:loot,materials:mat,satisfaction:shortage?-6:1});
-    warLog(a.country+'との戦闘に勝利（'+a.wins+'勝'+a.losses+'敗、戦況'+a.score+'、相手戦力'+Math.round(a.enemyPower)+'）。戦利品 資金+'+loot+'・資材+'+mat+'、戦費 資金-15・食料-10・資材-5。'+(shortage?'戦費不足で満足度が下がりました。':''));
-    if(a.score>=50)warLog('戦況が大きく優勢です。「征服して傘下化」が選べる状態か戦争画面で確認してください。');
-  }else{
-    a.losses++;a.score=clamp(a.score-ri(10,16),-100,100);
-    let facilityNote='';
-    if(chance(0.25)){const keys=Object.keys(S.facilities).filter(k=>S.facilities[k]>1);if(keys.length){const k=pick(keys);S.facilities[k]--;facilityNote='施設被害：'+k+'がLv'+S.facilities[k]+'に低下。'}}
-    applyChanges({funds:-20,food:-15,satisfaction:shortage?-10:-6,defense:-3,reputation:-2});
-    warLog(a.country+'との戦闘に敗北（'+a.wins+'勝'+a.losses+'敗、戦況'+a.score+'）。被害 資金-20・食料-15・満足度'+(shortage?-10:-6)+'・防衛力-3。'+facilityNote);
-    if(a.score<=-60)warLog('戦況が大きく劣勢です。講和で賠償を払って終わらせるか、戦争画面で確認してください。');
+  if(a.campaign){warCampaignWeekly(a)}
+  else{
+    /* 予兆・準備フェーズ：部隊編成・配置を整える。相手が先に手を出した戦争では小規模な襲撃が来ることがある */
+    a.prepWeeks=(a.prepWeeks||0)+1;
+    if(a.cause==='provoke'&&chance(0.25)){
+      applyChanges({food:-10,satisfaction:-3,defense:-1});
+      warLog(a.country+'の部隊が国境を襲撃しました。被害 食料-10・満足度-3・防衛力-1。侵攻作戦（TA）で押し返すか、講和を検討してください。');
+    }else if(a.prepWeeks===1||a.prepWeeks%4===0){
+      warLog(a.country+'との戦争は準備フェーズです（'+a.prepWeeks+'週目）。戦争画面で部隊編成を選び、「侵攻作戦を開始する（TA）」でWave制の攻城戦に入れます。');
+    }
   }
   ensureCountryStatus();const st=S.countryStatus[a.country];if(st)st.defense=clamp(Math.round(a.enemyPower-(MAJOR_COUNTRIES.includes(a.country)?20:0)),0,100);
 }
@@ -3439,6 +3525,11 @@ function renderWar(){
   if(a){
     html+=`<h3>戦争中：${esc(a.country)}（${a.cause==='declare'?'宣戦布告':'相手が先に手を出した'}）</h3>
     <p class="small">${a.weeks}週目／${a.wins}勝${a.losses}敗／戦況スコア ${a.score}（-100〜100）／相手戦力 ${Math.round(a.enemyPower)}（開戦時${a.enemyPowerInit}）／${a.ceasefireWeeks>0?'停戦中（残り'+a.ceasefireWeeks+'週）':'戦闘中：週ごとに戦費 資金15・食料10・資材5がかかり、勝敗で戦況が動きます'}</p>
+    ${a.campaign?`<p class="small">侵攻作戦（TA）進行中：${a.campaign.cleared}/${a.campaign.totalWaves}波制圧／敗北累計${a.campaign.losses}/3（3回で撤退）／次の波は第${a.campaign.cleared+1}波（${warWaveType(a.campaign.cleared+1,a.campaign.totalWaves)}）／編成 ${WAR_FORMATIONS[a.campaign.formation].label}／週ごとに${WAR_FORMATIONS[a.campaign.formation].wavesPerWeek}波進みます</p>
+    <div class="actionGrid"><button class="choice" onclick="warRetreatAssault()"><b>侵攻作戦から撤退する</b><span>戦況スコア-10、満足度-4。態勢を立て直せます。</span></button></div>`
+    :`<p class="small">予兆・準備フェーズ：部隊編成・配置を選んでから侵攻作戦（TA）を開始してください。波数は難易度・相手勢力・学園戦力で決まり（見込み${warCampaignWaves(a)}波）、10波ごとに中ボス級、最後にボス級が出ます。制限時間はありません。</p>
+    <div class="actionGrid">${Object.entries(WAR_FORMATIONS).map(([k,f])=>`<button class="choice" onclick="warSetFormation('${k}')"><b>${f.label}${(a.formation||'balance')===k?'（選択中）':''}</b><span>${f.desc}</span></button>`).join('')}</div>
+    <div class="actionGrid">${warLockedHtml('侵攻作戦を開始する（TA）','出撃費用 資金30・食料20・資材10。Wave制の攻城戦に入り、週ごとに波が進む。制圧すれば後処理で戦利品・賠償と戦況の大きな前進。',warActionStatus('assault',a.country),'warStartAssault()')}</div>`}
     <div class="actionGrid">
     ${warLockedHtml('停戦を申し入れる（8週間）','戦闘と戦費を止める。明ければ戦争再開。',warActionStatus('ceasefire',a.country),'warCeasefire()')}
     ${warLockedHtml('講和する','戦況で条件が変わる。優勢なら賠償を受け取り、劣勢なら賠償を払う。講和後12週間は休戦。',warActionStatus('peace',a.country),'warPeace()')}
