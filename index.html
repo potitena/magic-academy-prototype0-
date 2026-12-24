@@ -47,6 +47,10 @@ input,select{background:var(--panel);color:var(--text);border:1px solid var(--li
 .choice b{display:block;font-size:13px}
 .choice span{color:var(--muted);font-size:11px;line-height:1.45;display:block}
 .choice:disabled{opacity:.45;cursor:not-allowed}
+.choice.warLocked{opacity:.5;cursor:not-allowed;position:relative}
+.choice.warLocked .warWhy{color:#ffb3a7}
+.choice.warLocked .actTip{position:absolute;left:0;bottom:calc(100% + 6px);width:min(320px,80vw);background:#10131f;color:var(--text);border:1px solid var(--accent);border-radius:8px;padding:8px 10px;font-size:11px;line-height:1.55;text-align:left;opacity:0;visibility:hidden;pointer-events:none;z-index:30;box-shadow:0 6px 18px rgba(0,0,0,.5);transition:opacity .12s}
+.choice.warLocked:hover .actTip,.choice.warLocked:focus-visible .actTip,.choice.warLocked:focus .actTip{opacity:1;visibility:visible}
 .actionGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .actionCat{margin:16px 0 8px;padding-bottom:4px;font-size:14px;color:var(--accent);border-bottom:1px solid var(--line)}
 .actionCat:first-of-type{margin-top:6px}
@@ -113,7 +117,7 @@ svg text{fill:var(--text);font-size:11px}
 <header>
   <div>
     <h1>歴史を紡ぐ魔法学園 <span style="color:var(--accent)">Prototype 0</span></h1>
-    <div class="sub">v1.85.1 自動セーブ即時化版／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
+    <div class="sub">v1.86.0 戦争・軍事行動版／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
   </div>
   <div class="row" id="savebar"></div>
 </header>
@@ -379,7 +383,7 @@ function compactLongRun(){
 }
 function checkTrophies(){ensureDerivedState();syncReputation();updateProsperity();updateStoryProgress();const grads=graduates();const names=trophyNames();
 const has=re=>S.flags.some(f=>re.test(String(f)));
-const checks=[S.generation>=10,S.generation>=50,S.generation>=100,S.academy.reputation>=95,S.academy.reputation<=10&&S.generation>=5,!!(S.prosperity.experiencedProsperity&&S.prosperity.experiencedDecline),Object.keys(S.facilities||{}).length>=48,Object.values(S.facilities||{}).filter(v=>v>=10).length>=48,S.flags.length>=20,S.flags.length>=30,S.flags.length>=40,graduateCount()>=100,graduateCount()>=1000,MAJOR_COUNTRIES.concat(COUNTRIES.map(c=>c.name)).every(n=>grads.some(c=>c.activeCountry===n)),majorGraduatesActiveAll(),specialAchievements().teacher,specialAchievements().headOfState,specialAchievements().underworld,has(/betray/),S.characters.some(c=>c.status==='死亡'),has(/記念碑|monument/)||(S.facilities['英雄の墓地・記念碑']||0)>0,has(/対立|alumni_conflict/),grads.some(c=>c.race&&c.race!=='人間'),grads.some(c=>c.race==='竜人族'),grads.some(c=>c.race==='吸血鬼'),grads.some(c=>c.race==='人造人間'),grads.some(c=>c.origin==='壊世界'||c.race==='壊世界出身者'),grads.some(c=>String(c.race).includes('魔眼')),grads.some(c=>c.race==='悪魔契約者'),grads.some(c=>c.race==='精霊憑き'),COUNTRIES.every(c=>((S.countryRelations||{})[c.name]||0)>=3),COUNTRIES.every(c=>((S.countryRelations||{})[c.name]||0)<=-3),Object.values(S.countryRelations||{}).filter(v=>v>=3).length>=5,Object.values(S.countryRelations||{}).filter(v=>v<0).length>=5,has(/civil_war_mediated/),has(/goblin_war_started/),S.flags.some(f=>String(f).startsWith('civil_war_intervened')),S.academy.defense>=90,has(/exile|refugee/),S.world.trade>=80,has(/裏|underworld|vampire_alliance/),has(/ruins_explored|ancient_ruins_discovered/),has(/dungeon/),has(/broken_world/),has(/underground/),has(/water_tax/),S.waterTaxPaid===false,has(/empire_succession/),(S.metSeven||[]).length>=1,(S.knownSeven||[]).length>=7,(S.sevenRumors||[]).length>=7,chronicleComplete(),S.historyStats.causal>=10000,S.historyStats.failure>=50,S.historyStats.success>=50,(S.td&&S.td.raids>0&&S.td.losses===0),(S.td&&S.td.bigLosses>0),S.academy.reputation<=5,grads.length>=6,S.characters.filter(c=>c.status==='死亡').length>=10,S.difficulty==='hard',mainStoryCleared(),allStoriesCleared(),has(/リレー|relay_imported/),has(/他校|other_school/),has(/対抗|other_school_competition_win/),(S.pulledIds||[]).length>0,seasonWeatherComplete(),maxSameChoiceRun()>=10,S.generation>=1000,S.generation>=2000,COUNTRIES.every(c=>((S.countryRelations||{})[c.name]||0)>=5),Object.values(S.facilities||{}).filter(v=>v>=10).length>=48,Object.values(S.countryState||{}).filter(v=>v==="同盟").length>=5,Object.values(S.countryState||{}).filter(v=>v==="交易活況").length>=10,((S.territory?.countries?.length||0)>=1),(S.metSeven||[]).length>=7];
+const checks=[S.generation>=10,S.generation>=50,S.generation>=100,S.academy.reputation>=95,S.academy.reputation<=10&&S.generation>=5,!!(S.prosperity.experiencedProsperity&&S.prosperity.experiencedDecline),Object.keys(S.facilities||{}).length>=48,Object.values(S.facilities||{}).filter(v=>v>=10).length>=48,S.flags.length>=20,S.flags.length>=30,S.flags.length>=40,graduateCount()>=100,graduateCount()>=1000,MAJOR_COUNTRIES.concat(COUNTRIES.map(c=>c.name)).every(n=>grads.some(c=>c.activeCountry===n)),majorGraduatesActiveAll(),specialAchievements().teacher,specialAchievements().headOfState,specialAchievements().underworld,has(/betray/),S.characters.some(c=>c.status==='死亡'),has(/記念碑|monument/)||(S.facilities['英雄の墓地・記念碑']||0)>0,has(/対立|alumni_conflict/),grads.some(c=>c.race&&c.race!=='人間'),grads.some(c=>c.race==='竜人族'),grads.some(c=>c.race==='吸血鬼'),grads.some(c=>c.race==='人造人間'),grads.some(c=>c.origin==='壊世界'||c.race==='壊世界出身者'),grads.some(c=>String(c.race).includes('魔眼')),grads.some(c=>c.race==='悪魔契約者'),grads.some(c=>c.race==='精霊憑き'),COUNTRIES.every(c=>((S.countryRelations||{})[c.name]||0)>=3),COUNTRIES.every(c=>((S.countryRelations||{})[c.name]||0)<=-3),Object.values(S.countryRelations||{}).filter(v=>v>=3).length>=5,Object.values(S.countryRelations||{}).filter(v=>v<0).length>=5,has(/civil_war_mediated/),has(/goblin_war_started|war_started_by_academy|war_provoked_into/),S.flags.some(f=>String(f).startsWith('civil_war_intervened')),S.academy.defense>=90,has(/exile|refugee/),S.world.trade>=80,has(/裏|underworld|vampire_alliance/),has(/ruins_explored|ancient_ruins_discovered/),has(/dungeon/),has(/broken_world/),has(/underground/),has(/water_tax/),S.waterTaxPaid===false,has(/empire_succession/),(S.metSeven||[]).length>=1,(S.knownSeven||[]).length>=7,(S.sevenRumors||[]).length>=7,chronicleComplete(),S.historyStats.causal>=10000,S.historyStats.failure>=50,S.historyStats.success>=50,(S.td&&S.td.raids>0&&S.td.losses===0),(S.td&&S.td.bigLosses>0),S.academy.reputation<=5,grads.length>=6,S.characters.filter(c=>c.status==='死亡').length>=10,S.difficulty==='hard',mainStoryCleared(),allStoriesCleared(),has(/リレー|relay_imported/),has(/他校|other_school/),has(/対抗|other_school_competition_win/),(S.pulledIds||[]).length>0,seasonWeatherComplete(),maxSameChoiceRun()>=10,S.generation>=1000,S.generation>=2000,COUNTRIES.every(c=>((S.countryRelations||{})[c.name]||0)>=5),Object.values(S.facilities||{}).filter(v=>v>=10).length>=48,Object.values(S.countryState||{}).filter(v=>v==="同盟").length>=5,Object.values(S.countryState||{}).filter(v=>v==="交易活況").length>=10,((S.territory?.countries?.length||0)>=1),(S.metSeven||[]).length>=7];
 /* v1.84.0 M-3: 仮判定を仕様どおりの実判定に置き換える。
    施設は全103種、特殊研究所17種・上位学部4種は開設可能判定、基礎学部は各学部の施設すべてLv10、
    半壊復興は半壊状態（評判10以下、または施設総Lvがピークの半分以下）を経て
@@ -1937,7 +1941,7 @@ function chooseAction(actionId){
 }
 function endTurn(){
   ensureDerivedState();{const se=season();S.seasonWeatherSeen[se]=S.seasonWeatherSeen[se]||[];if(!S.seasonWeatherSeen[se].includes(S.weather))S.seasonWeatherSeen[se].push(S.weather)}
-  weeklyCountryFluctuation();tickPeddler();maybePeddler();resolveTrades();
+  weeklyCountryFluctuation();warWeeklyTick();tickPeddler();maybePeddler();resolveTrades();
   const notes=(S.turn%12===11)?seasonalSettlement():[];
   if(S.turn%4===3)updateWorldSituation(S.turn%48===47);
   updateProsperity();updateStoryProgress();
@@ -2669,7 +2673,7 @@ function render(){
     <button class="${view==='facilities'?'active':''}" onclick="setView('facilities')">施設</button>
     <button class="${view==='departments'?'active':''}" onclick="setView('departments')">学科</button>
     <button class="${view==='album'?'active':''}" onclick="setView('album')">卒業生名鑑</button>
-    <button class="${view==='history'?'active':''}" onclick="setView('history')">学園史（${historyTotal()}件）</button><button class="${view==='causal'?'active':''}" onclick="setView('causal')">因果グラフ</button><button class="${view==='trophies'?'active':''}" onclick="setView('trophies')">トロフィー</button><button class="${view==='diagram'?'active':''}" onclick="setView('diagram')">能力系統図</button><button class="${view==='city'?'active':''}" onclick="setView('city')">${cityTabName()}</button>
+    <button class="${view==='history'?'active':''}" onclick="setView('history')">学園史（${historyTotal()}件）</button><button class="${view==='causal'?'active':''}" onclick="setView('causal')">因果グラフ</button><button class="${view==='trophies'?'active':''}" onclick="setView('trophies')">トロフィー</button><button class="${view==='diagram'?'active':''}" onclick="setView('diagram')">能力系統図</button><button class="${view==='city'?'active':''}" onclick="setView('city')">${cityTabName()}</button><button class="${view==='war'?'active':''}" onclick="setView('war')">戦争・軍事行動</button>
   </div>`;
   if(view==='people')html+=renderPeople();
   else if(view==='characterDetail')html+=renderCharacterDetails();
@@ -2682,6 +2686,7 @@ function render(){
   else if(view==='diagram')html+=renderDiagram();
   else if(view==='visual')html+=academyVisualHtml();
   else if(view==='city')html+=renderCity();
+  else if(view==='war')html+=renderWar();
   else html+=peddlerHtml()+renderHome();
   document.getElementById('app').innerHTML=html;
 }
@@ -3169,6 +3174,306 @@ function renderHome(){
   }
   return playHtml+statusHtml;
 }
+
+/* ============ v1.86.0 戦争・軍事行動 ============
+   本人の決定：宣戦布告／国境紛争・挑発／傭兵・義勇軍介入／征服して傘下・併合を全部組み合わせ、
+   最初から選択できるものと条件付きのものを分け、選択できないものはグレーアウトして
+   マウスオン／フォーカス／タッチで「現在選択できない旨」と解放条件（現在値／必要値）を出す。
+   数値は実装判断（Notionに分けて記録）。 */
+let warCountry=null,warNotice='';
+function ensureWar(){
+  if(!S.war||typeof S.war!=='object')S.war={};
+  const w=S.war;
+  if(w.active===undefined)w.active=null;
+  if(!w.provoke)w.provoke={};
+  if(!Array.isArray(w.foreignWars))w.foreignWars=[];
+  if(w.mercenary===undefined)w.mercenary=null;
+  if(!Array.isArray(w.conquered))w.conquered=[];
+  if(!Array.isArray(w.annexed))w.annexed=[];
+  if(!w.unrest)w.unrest={};
+  if(!w.truceUntil)w.truceUntil={};
+  if(w.lastActionTurn===undefined)w.lastActionTurn=-1;
+  if(w.lastActionGen===undefined)w.lastActionGen=S.generation;
+  if(!Array.isArray(w.log))w.log=[];
+  return w;
+}
+function warLog(text){const w=ensureWar();w.log.unshift(dateText()+'：'+text);w.log=w.log.slice(0,30)}
+function militaryFacilityLevels(){return ['訓練場','防壁・見張り台','兵舎','結界中枢','辺境防衛拠点','武器庫','騎士館'].reduce((a,k)=>a+facilityLevel(k),0)}
+function academyWarPower(){return Math.round(S.academy.defense+militaryFacilityLevels()*2+Math.min(30,currentStudents().length))}
+function countryWarPower(name){ensureCountryStatus();const st=S.countryStatus[name]||{};return Math.round((st.defense||50)+(MAJOR_COUNTRIES.includes(name)?20:0))}
+function warRelation(name){return (S.countryRelations||{})[name]||0}
+function warIsConquered(name){const w=ensureWar();return w.conquered.includes(name)||w.annexed.includes(name)}
+function warTruceLeft(name){const w=ensureWar();const u=w.truceUntil[name];if(!u)return 0;if(u.gen!==S.generation)return 0;return Math.max(0,u.turn-S.turn)}
+function warActionUsedThisWeek(){const w=ensureWar();return w.lastActionGen===S.generation&&w.lastActionTurn===S.turn}
+function warMarkAction(){const w=ensureWar();w.lastActionGen=S.generation;w.lastActionTurn=S.turn}
+function warCostText(cost){return Object.entries(cost).map(([k,v])=>({funds:'資金',food:'食料',materials:'資材'}[k])+v).join('・')}
+function warCanPay(cost){return Object.entries(cost).every(([k,v])=>S.academy[k]>=v)}
+function warPay(cost){Object.entries(cost).forEach(([k,v])=>{S.academy[k]=Math.max(0,Math.round(S.academy[k]-v))})}
+function warCostShortage(cost){return Object.entries(cost).filter(([k,v])=>S.academy[k]<v).map(([k,v])=>({funds:'資金',food:'食料',materials:'資材'}[k])+' 現在'+Math.round(S.academy[k])+'／必要'+v).join('、')}
+/* 選択可否を {ok, reasons[]} で返す。reasonsは現在値／必要値入りの解放条件文。 */
+function warActionStatus(kind,name){
+  const w=ensureWar();const reasons=[];const power=academyWarPower();const rel=warRelation(name);
+  if(warActionUsedThisWeek())reasons.push('今週はすでに軍事行動を実行済みです。週を終えると次を実行できます');
+  if(kind==='provoke'||kind==='declare'){
+    if(w.active)reasons.push('現在'+w.active.country+'と戦争中です。講和するか征服を終えると次を選べます');
+    if(warIsConquered(name))reasons.push(name+'はすでに武力で傘下／併合済みです');
+    else if((S.territory.countries||[]).includes(name))reasons.push(name+'はすでに学園の傘下です');
+    const truce=warTruceLeft(name);if(truce>0)reasons.push('講和後の休戦期間中です（残り'+truce+'週）。休戦が明けると選べます');
+  }
+  if(kind==='provoke'){
+    const cost={funds:10,food:5};
+    if(!warCanPay(cost))reasons.push('費用が足りません（'+warCostShortage(cost)+'）。資金・食料を増やすと選べます');
+  }
+  if(kind==='declare'){
+    const need=rel<=-4?40:55;
+    if(power<need)reasons.push('学園の戦力が足りません（戦力 現在'+power+'／必要'+need+(rel<=-4?'、関係-4以下で緩和済み':'、関係が-4以下になると必要40に緩和')+'）。防衛力を上げる、軍事施設（訓練場・兵舎・武器庫など）を建てる、生徒を増やすと戦力が上がります');
+    const cost={funds:50,food:30,materials:20};
+    if(!warCanPay(cost))reasons.push('開戦費用が足りません（'+warCostShortage(cost)+'）');
+  }
+  if(kind==='mercenary'){
+    if(w.mercenary)reasons.push('現在'+w.mercenary.side+'側へ義勇軍を派遣中です（残り'+Math.max(0,4-w.mercenary.weeks)+'週）。派遣が終わると次を選べます');
+    if(!w.foreignWars.length)reasons.push('現在、他国同士の戦争が起きていません。他国同士の戦争が発生すると介入できます（世界情勢で内戦・侵略の国が出ると発生します）');
+    if(power<40)reasons.push('学園の戦力が足りません（戦力 現在'+power+'／必要40）。防衛力と軍事施設を上げると選べます');
+    const cost={funds:30,food:20};
+    if(!warCanPay(cost))reasons.push('派遣費用が足りません（'+warCostShortage(cost)+'）');
+  }
+  if(kind==='vassal'||kind==='annex'){
+    const a=w.active;
+    if(!a)reasons.push('現在戦争中ではありません。宣戦布告するか、挑発を重ねて相手に先に手を出させると戦争状態になります');
+    else if(a.country!==name)reasons.push('現在の戦争相手は'+a.country+'です。'+name+'とは戦争中ではありません');
+    else{
+      const needScore=kind==='vassal'?50:80;const needRatio=kind==='vassal'?0.6:0.35;
+      if(a.score<needScore)reasons.push('戦況が足りません（戦況スコア 現在'+a.score+'／必要'+needScore+'）。週ごとの戦闘で勝ち続けると上がります');
+      if(a.enemyPower>a.enemyPowerInit*needRatio)reasons.push('相手の戦力がまだ残っています（相手戦力 現在'+Math.round(a.enemyPower)+'／必要'+Math.floor(a.enemyPowerInit*needRatio)+'以下）。勝って相手戦力を削ると選べます');
+    }
+  }
+  if(kind==='ceasefire'||kind==='peace'){
+    if(!w.active)reasons.push('現在戦争中ではありません');
+    else if(kind==='ceasefire'&&w.active.ceasefireWeeks>0)reasons.push('すでに停戦中です（残り'+w.active.ceasefireWeeks+'週）');
+  }
+  return{ok:reasons.length===0,reasons};
+}
+function warLockedHtml(label,desc,status,onclick){
+  if(status.ok)return `<button class="choice" onclick="${onclick}"><b>${esc(label)}</b><span>${esc(desc)}</span></button>`;
+  const why='現在は選択できません。'+status.reasons.join('／');
+  return `<button class="choice warLocked" aria-disabled="true" title="${esc(why)}" onclick="warLockedNotice(this)"><b>${esc(label)}（選択不可）</b><span>${esc(desc)}</span><span class="warWhy">${esc(why)}</span><span class="actTip">${esc(why)}</span></button>`;
+}
+function warLockedNotice(el){warNotice=el?el.getAttribute('title'):'';render()}
+function setWarCountry(name){warCountry=name;warNotice='';render()}
+function warStart(name,cause){
+  const w=ensureWar();const enemy=countryWarPower(name);
+  w.active={country:name,cause,weeks:0,wins:0,losses:0,score:0,enemyPower:enemy,enemyPowerInit:enemy,ceasefireWeeks:0,startedGen:S.generation,startedTurn:S.turn};
+  w.provoke[name]=0;S.countryState[name]='戦争中（学園と）';
+  const flag=cause==='declare'?'war_started_by_academy':'war_provoked_into';
+  const title=cause==='declare'?name+'へ宣戦布告':name+'が先に手を出し戦争勃発';
+  const text=cause==='declare'
+    ?S.academyName+'は'+name+'へ宣戦布告しました。周辺国は一斉に警戒を強めています。'
+    :'挑発を重ねた末、'+name+'が国境で先に武力行使に出ました。'+S.academyName+'は大義名分を得て戦争状態に入ります。';
+  addHistory(title,['world','academy'],[],[player()?player().id:null].filter(Boolean),cause,text,{reputation:cause==='declare'?-5:-2,satisfaction:-3},[flag,'war_with_'+name],[name+'との戦争が学園史に残る']);
+  applyChanges({reputation:cause==='declare'?-5:-2,satisfaction:-3});
+  COUNTRIES.forEach(c=>{if(c.name===name)relDelta(c.name,-5);else if(countryDistance(name,c.name)<=3.5)relDelta(c.name,cause==='declare'?-2:-1);else if(cause==='declare')relDelta(c.name,-1)});
+  warLog(text);warNotice=text;
+}
+function warProvoke(name){
+  const st=warActionStatus('provoke',name);if(!st.ok){warNotice='現在は選択できません。'+st.reasons.join('／');render();return}
+  warPay({funds:10,food:5});warMarkAction();
+  const w=ensureWar();w.provoke[name]=(w.provoke[name]||0)+1;const n=w.provoke[name];
+  relDelta(name,-1);
+  let p=n>=3?0.65:n===2?0.3:0.1;if(warRelation(name)<=-4)p+=0.2;
+  if(chance(Math.min(0.9,p))){warStart(name,'provoke')}
+  else{
+    const text=name+'との国境で小競り合いと挑発を繰り返しました（挑発'+n+'回目、関係'+warRelation(name)+'）。相手はまだ全面戦争には踏み切っていません。挑発を重ねるほど相手が先に手を出す確率が上がります。';
+    addHistory(name+'への国境挑発',['world','academy'],[],[player()?player().id:null].filter(Boolean),'provoke',text,{satisfaction:-1},['border_provocation_'+name],['緊張が高まっている']);
+    applyChanges({satisfaction:-1});warLog(text);warNotice=text;
+  }
+  checkTrophies();saveLocal(true);render();
+}
+function warDeclare(name){
+  const st=warActionStatus('declare',name);if(!st.ok){warNotice='現在は選択できません。'+st.reasons.join('／');render();return}
+  warPay({funds:50,food:30,materials:20});warMarkAction();
+  warStart(name,'declare');
+  checkTrophies();saveLocal(true);render();
+}
+function warCeasefire(){
+  const w=ensureWar();const st=warActionStatus('ceasefire',w.active?w.active.country:'');if(!st.ok){warNotice='現在は選択できません。'+st.reasons.join('／');render();return}
+  w.active.ceasefireWeeks=8;warMarkAction();
+  const text=w.active.country+'と8週間の停戦に入りました。停戦中は戦闘も戦費も止まりますが、明ければ戦争が再開します。';
+  addHistory(w.active.country+'と停戦',['world','academy'],[],[player()?player().id:null].filter(Boolean),'ceasefire',text,{satisfaction:2},['war_ceasefire'],['停戦明けに備える']);
+  applyChanges({satisfaction:2});warLog(text);warNotice=text;
+  saveLocal(true);render();
+}
+function warPeace(){
+  const w=ensureWar();const a=w.active;const st=warActionStatus('peace',a?a.country:'');if(!st.ok){warNotice='現在は選択できません。'+st.reasons.join('／');render();return}
+  warMarkAction();const name=a.country;const score=a.score;
+  let changes,text;
+  if(score>=30){const gain=Math.round(80+score*2);changes={funds:gain,materials:Math.round(score),reputation:3,satisfaction:4};text=name+'との講和が成立しました。戦況が優勢だったため、賠償として資金'+gain+'と資材'+Math.round(score)+'を受け取りました。'}
+  else if(score<=-30){const pay=Math.min(S.academy.funds,Math.round(80-score*2));changes={funds:-pay,reputation:-5,satisfaction:-4};text=name+'との講和が成立しました。劣勢だったため、賠償として資金'+pay+'を支払いました。'}
+  else{changes={reputation:-1,satisfaction:2};text=name+'と痛み分けの講和が成立しました。賠償はなく、双方が兵を引きました。'}
+  addHistory(name+'と講和',['world','academy'],[],[player()?player().id:null].filter(Boolean),'peace',text,changes,['war_peace_'+name],['12週間は休戦期間になる']);
+  applyChanges(changes);relDelta(name,score>=30?-1:1);
+  S.countryState[name]='安定';w.truceUntil[name]={gen:S.generation,turn:S.turn+12};w.provoke[name]=0;w.active=null;
+  warLog(text);warNotice=text;
+  checkTrophies();saveLocal(true);render();
+}
+function warConquer(kind){
+  const w=ensureWar();const a=w.active;const name=a?a.country:warCountry;
+  const st=warActionStatus(kind,name);if(!st.ok){warNotice='現在は選択できません。'+st.reasons.join('／');render();return}
+  warMarkAction();
+  if(!(S.territory.countries||[]).includes(name))S.territory.countries.push(name);
+  if(kind==='vassal'){if(!w.conquered.includes(name))w.conquered.push(name);w.unrest[name]=40;S.countryState[name]='傘下（武力）'}
+  else{if(!w.annexed.includes(name))w.annexed.push(name);w.conquered=w.conquered.filter(x=>x!==name);w.unrest[name]=70;S.countryState[name]='併合（武力）'}
+  const label=kind==='vassal'?'武力で傘下化':'併合';
+  const text=name+'を'+label+'しました。平和的な傘下入りと違い、住民の反発と他国の警戒は重く、季節ごとに維持費がかかります。不満が限界に達すると反乱で失います。規模は'+academyScale()+'になりました。';
+  const changes={reputation:kind==='vassal'?-8:-12,satisfaction:-8,trade:-5};
+  addHistory(name+'を'+label,['world','academy'],[],[player()?player().id:null].filter(Boolean),kind,text,changes,['war_conquered_'+name,kind==='annex'?'war_annexed_'+name:'war_vassal_'+name],[name+'の反発と維持が続く']);
+  applyChanges(changes);relDelta(name,-5);
+  COUNTRIES.forEach(c=>{if(c.name!==name&&countryDistance(name,c.name)<=3.5)relDelta(c.name,-5);else if(c.name!==name)relDelta(c.name,-1)});
+  w.active=null;w.provoke[name]=0;
+  warLog(text);warNotice=text;
+  checkTrophies();saveLocal(true);render();
+}
+function warJoinMercenary(a,b,side){
+  const st=warActionStatus('mercenary',side);if(!st.ok){warNotice='現在は選択できません。'+st.reasons.join('／');render();return}
+  warPay({funds:30,food:20});warMarkAction();
+  const w=ensureWar();w.mercenary={a,b,side,enemy:side===a?b:a,weeks:0};
+  const text=a+'と'+b+'の戦争へ、'+side+'側の義勇軍として参加しました。4週間の派遣で報酬と影響力を得ますが、損害の危険もあります。';
+  addHistory(side+'側へ義勇軍派遣',['world','academy'],[],[player()?player().id:null].filter(Boolean),'mercenary',text,{reputation:2},['mercenary_intervention'],['他国の戦争に学園の名が残る']);
+  applyChanges({reputation:2});relDelta(side,1);relDelta(w.mercenary.enemy,-1);
+  warLog(text);warNotice=text;
+  saveLocal(true);render();
+}
+function warWithdrawMercenary(){
+  const w=ensureWar();if(!w.mercenary)return;
+  const text=w.mercenary.side+'側への義勇軍派遣を途中で切り上げました。報酬の残りは受け取れません。';
+  addHistory('義勇軍を撤退',['world','academy'],[],[player()?player().id:null].filter(Boolean),'mercenary_withdraw',text,{reputation:-2},[],[]);
+  applyChanges({reputation:-2});w.mercenary=null;warLog(text);warNotice=text;
+  saveLocal(true);render();
+}
+function warWeeklyTick(){
+  const w=ensureWar();
+  /* 他国同士の戦争の発生：内戦・侵略の国を戦争として拾い、なければ低確率で新規発生 */
+  COUNTRIES.forEach(c=>{
+    const state=(S.countryState||{})[c.name];
+    if((state==='内戦'||state==='侵略')&&!w.foreignWars.some(f=>f.a===c.name||f.b===c.name)&&!(w.active&&w.active.country===c.name)&&!warIsConquered(c.name)){
+      const others=COUNTRIES.filter(o=>o.name!==c.name&&!warIsConquered(o.name));
+      if(others.length){const opp=others.sort((x,y)=>countryDistance(c.name,x.name)-countryDistance(c.name,y.name))[0];
+        w.foreignWars.push({a:c.name,b:opp.name,weeks:ri(6,14)});warLog(c.name+'と'+opp.name+'の間で戦争が始まりました。義勇軍として介入できます。')}
+    }
+  });
+  if(w.foreignWars.length<2&&chance(0.07)){
+    const pool=COUNTRIES.filter(c=>!warIsConquered(c.name)&&!(w.active&&w.active.country===c.name));
+    if(pool.length>=2){const a=pick(pool);const near=pool.filter(c=>c.name!==a.name).sort((x,y)=>countryDistance(a.name,x.name)-countryDistance(a.name,y.name)).slice(0,4);
+      const b=pick(near);
+      if(!w.foreignWars.some(f=>(f.a===a.name&&f.b===b.name)||(f.a===b.name&&f.b===a.name))){
+        w.foreignWars.push({a:a.name,b:b.name,weeks:ri(6,14)});
+        S.worldNews.unshift(year()+'年'+season()+'：'+a.name+'と'+b.name+'の間で戦争が始まった。');
+        warLog(a.name+'と'+b.name+'の間で戦争が始まりました。義勇軍として介入できます。');
+      }}
+  }
+  w.foreignWars=w.foreignWars.filter(f=>{f.weeks--;if(f.weeks<=0){warLog(f.a+'と'+f.b+'の戦争が終わりました。');return false}return true});
+  /* 義勇軍派遣の週次処理 */
+  if(w.mercenary){
+    const m=w.mercenary;m.weeks++;
+    const reward=Math.round(25+academyWarPower()/2);
+    if(chance(0.3)){applyChanges({funds:reward,satisfaction:-4,defense:-2});warLog(m.side+'側での戦闘で損害が出ました。報酬 資金+'+reward+'、満足度-4、防衛力-2。')}
+    else{applyChanges({funds:reward});warLog(m.side+'側で義勇軍が活躍しました。報酬 資金+'+reward+'。')}
+    const stillWar=w.foreignWars.some(f=>(f.a===m.a&&f.b===m.b)||(f.a===m.b&&f.b===m.a));
+    if(m.weeks>=4||!stillWar){
+      const bonus=m.weeks>=4?100:40;
+      applyChanges({funds:bonus,reputation:3});relDelta(m.side,1);
+      const text=m.side+'側への義勇軍派遣が終わりました。帰還報酬として資金'+bonus+'を受け取り、'+m.side+'との関係が上がりました。';
+      addHistory('義勇軍が帰還',['world','academy'],[],[player()?player().id:null].filter(Boolean),'mercenary_return',text,{funds:bonus,reputation:3},['mercenary_returned'],['戦場での学園の名が広がる']);
+      warLog(text);w.mercenary=null;
+    }
+  }
+  /* 学園の戦争の週次処理 */
+  const a=w.active;if(!a)return;
+  if(a.ceasefireWeeks>0){a.ceasefireWeeks--;warLog(a.country+'との停戦中です（残り'+a.ceasefireWeeks+'週）。');if(a.ceasefireWeeks<=0)warLog(a.country+'との停戦が明け、戦争が再開しました。');return}
+  a.weeks++;
+  const cost={funds:15,food:10,materials:5};
+  const shortage=!warCanPay(cost);
+  warPay(cost);
+  const power=academyWarPower();
+  const winProb=clamp(0.5+(power-a.enemyPower)/120,0.1,0.9);
+  if(chance(winProb)){
+    a.wins++;const dmg=ri(8,15);a.enemyPower=Math.max(5,a.enemyPower-dmg);a.score=clamp(a.score+ri(10,16),-100,100);
+    const loot=ri(20,50),mat=ri(10,25);
+    applyChanges({funds:loot,materials:mat,satisfaction:shortage?-6:1});
+    warLog(a.country+'との戦闘に勝利（'+a.wins+'勝'+a.losses+'敗、戦況'+a.score+'、相手戦力'+Math.round(a.enemyPower)+'）。戦利品 資金+'+loot+'・資材+'+mat+'、戦費 資金-15・食料-10・資材-5。'+(shortage?'戦費不足で満足度が下がりました。':''));
+    if(a.score>=50)warLog('戦況が大きく優勢です。「征服して傘下化」が選べる状態か戦争画面で確認してください。');
+  }else{
+    a.losses++;a.score=clamp(a.score-ri(10,16),-100,100);
+    let facilityNote='';
+    if(chance(0.25)){const keys=Object.keys(S.facilities).filter(k=>S.facilities[k]>1);if(keys.length){const k=pick(keys);S.facilities[k]--;facilityNote='施設被害：'+k+'がLv'+S.facilities[k]+'に低下。'}}
+    applyChanges({funds:-20,food:-15,satisfaction:shortage?-10:-6,defense:-3,reputation:-2});
+    warLog(a.country+'との戦闘に敗北（'+a.wins+'勝'+a.losses+'敗、戦況'+a.score+'）。被害 資金-20・食料-15・満足度'+(shortage?-10:-6)+'・防衛力-3。'+facilityNote);
+    if(a.score<=-60)warLog('戦況が大きく劣勢です。講和で賠償を払って終わらせるか、戦争画面で確認してください。');
+  }
+  ensureCountryStatus();const st=S.countryStatus[a.country];if(st)st.defense=clamp(Math.round(a.enemyPower-(MAJOR_COUNTRIES.includes(a.country)?20:0)),0,100);
+}
+function warSeasonalSettlement(notes){
+  const w=ensureWar();const held=w.conquered.concat(w.annexed);if(!held.length)return;
+  held.slice().forEach(name=>{
+    const annexed=w.annexed.includes(name);const upkeep=annexed?45:25;
+    S.academy.funds-=upkeep;
+    w.unrest[name]=clamp((w.unrest[name]||40)+(annexed?8:5)-(S.academy.satisfaction>=60?5:0),0,120);
+    notes.push(name+'の'+(annexed?'併合':'武力傘下')+'維持費 資金-'+upkeep+'（不満'+Math.round(w.unrest[name])+'/100）');
+    if(w.unrest[name]>=100){
+      S.territory.countries=(S.territory.countries||[]).filter(x=>x!==name);
+      w.conquered=w.conquered.filter(x=>x!==name);w.annexed=w.annexed.filter(x=>x!==name);delete w.unrest[name];
+      S.countryState[name]='緊張';relDelta(name,-5);
+      const text=name+'で反乱が起き、武力による支配が崩れました。';
+      addHistory(name+'で反乱',['world','academy'],[],[player()?player().id:null].filter(Boolean),'revolt',text,{reputation:-8,satisfaction:-6},['war_revolt_'+name],['力による支配の代償が残る']);
+      applyChanges({reputation:-8,satisfaction:-6});warLog(text);notes.push(text);
+    }
+  });
+}
+function renderWar(){
+  ensureState();ensureCountryStatus();const w=ensureWar();
+  if(!warCountry||!COUNTRIES.some(c=>c.name===warCountry))warCountry=(w.active&&w.active.country)||'群島自由連合バラッカコルセア群島';
+  const name=warCountry;const rel=warRelation(name);const power=academyWarPower();const enemy=countryWarPower(name);
+  const a=w.active;
+  let html=`<div class="card"><h2>戦争・軍事行動</h2>${fundsBarHtml()}
+  <p class="small">学園の戦力：<b>${power}</b>（防衛力${Math.round(S.academy.defense)}＋軍事施設Lv${militaryFacilityLevels()}×2＋生徒数${Math.min(30,currentStudents().length)}）／軍事行動は週に1回まで。選択できない行動はグレーアウトされ、マウスオン・フォーカス・タップで理由と解放条件が出ます。</p>
+  ${warNotice?`<div class="result">${esc(warNotice)}</div>`:''}`;
+  if(a){
+    html+=`<h3>戦争中：${esc(a.country)}（${a.cause==='declare'?'宣戦布告':'相手が先に手を出した'}）</h3>
+    <p class="small">${a.weeks}週目／${a.wins}勝${a.losses}敗／戦況スコア ${a.score}（-100〜100）／相手戦力 ${Math.round(a.enemyPower)}（開戦時${a.enemyPowerInit}）／${a.ceasefireWeeks>0?'停戦中（残り'+a.ceasefireWeeks+'週）':'戦闘中：週ごとに戦費 資金15・食料10・資材5がかかり、勝敗で戦況が動きます'}</p>
+    <div class="actionGrid">
+    ${warLockedHtml('停戦を申し入れる（8週間）','戦闘と戦費を止める。明ければ戦争再開。',warActionStatus('ceasefire',a.country),'warCeasefire()')}
+    ${warLockedHtml('講和する','戦況で条件が変わる。優勢なら賠償を受け取り、劣勢なら賠償を払う。講和後12週間は休戦。',warActionStatus('peace',a.country),'warPeace()')}
+    ${warLockedHtml('征服して傘下化する','相手を武力で傘下に入れる。反発と維持費、他国の警戒が重い。',warActionStatus('vassal',a.country),'warConquer(\'vassal\')')}
+    ${warLockedHtml('併合する','相手を完全に学園の領地にする。傘下化より反発も維持費も重い。',warActionStatus('annex',a.country),'warConquer(\'annex\')')}
+    </div>`;
+  }
+  if(w.mercenary){
+    const m=w.mercenary;
+    html+=`<h3>義勇軍派遣中：${esc(m.side)}側（対${esc(m.enemy)}）</h3><p class="small">${m.weeks}/4週目。週ごとに報酬が入り、損害が出ることもあります。</p><div class="actionGrid"><button class="choice" onclick="warWithdrawMercenary()"><b>義勇軍を撤退させる</b><span>残りの報酬は受け取れず、評判が下がります。</span></button></div>`;
+  }
+  html+=`<h3>対象国を選ぶ</h3><div class="row"><select onchange="setWarCountry(this.value)">${COUNTRIES.map(c=>`<option value="${esc(c.name)}"${c.name===name?' selected':''}>${esc(c.name)}（関係${warRelation(c.name)}・戦力${countryWarPower(c.name)}${warIsConquered(c.name)?'・支配中':''}）</option>`).join('')}</select></div>
+  <p class="small">${esc(name)}：関係${rel}（${relationStage(rel)}）／相手戦力${enemy}／状態${esc((S.countryState||{})[name]||'安定')}／挑発${w.provoke[name]||0}回${warTruceLeft(name)>0?'／休戦残り'+warTruceLeft(name)+'週':''}</p>
+  <div class="actionGrid">
+  ${warLockedHtml('国境紛争・挑発する（最初から選択可）','費用 資金10・食料5。関係-1。重ねるほど相手が先に手を出して戦争になる確率が上がる。大義名分がある分、他国の警戒は宣戦布告より小さい。',warActionStatus('provoke',name),`warProvoke('${name}')`)}
+  ${warLockedHtml('宣戦布告する','開戦費用 資金50・食料30・資材20。関係-5、周辺国も警戒し評判が下がる。',warActionStatus('declare',name),`warDeclare('${name}')`)}
+  ${warLockedHtml('征服して傘下化する','戦争で勝ち続け、相手戦力を削ると選べる。',warActionStatus('vassal',name),'warConquer(\'vassal\')')}
+  ${warLockedHtml('併合する','さらに勝ち続け、相手戦力を大きく削ると選べる。',warActionStatus('annex',name),'warConquer(\'annex\')')}
+  </div>
+  <h3>他国同士の戦争へ傭兵・義勇軍として介入する</h3>`;
+  if(w.foreignWars.length){
+    html+='<div class="actionGrid">'+w.foreignWars.map(f=>{
+      const st=warActionStatus('mercenary',f.a);
+      return warLockedHtml(f.a+'側で参戦する','対'+f.b+'／残り約'+f.weeks+'週。派遣費用 資金30・食料20、4週間で報酬と関係上昇。',st,`warJoinMercenary('${f.a}','${f.b}','${f.a}')`)
+        +warLockedHtml(f.b+'側で参戦する','対'+f.a+'／残り約'+f.weeks+'週。派遣費用 資金30・食料20、4週間で報酬と関係上昇。',st,`warJoinMercenary('${f.a}','${f.b}','${f.b}')`);
+    }).join('')+'</div>';
+  }else{
+    html+='<div class="actionGrid">'+warLockedHtml('義勇軍として介入する','他国同士の戦争が発生し、戦力が足りると選べる。',warActionStatus('mercenary',name),'')+'</div>';
+  }
+  const held=w.conquered.concat(w.annexed);
+  if(held.length)html+=`<h3>武力で支配中の国</h3><p class="small">${held.map(n=>esc(n)+'（'+(w.annexed.includes(n)?'併合':'傘下')+'・不満'+Math.round(w.unrest[n]||0)+'/100・季節維持費 資金'+(w.annexed.includes(n)?45:25)+'）').join('／')}</p>`;
+  html+=`<h3>戦況ログ</h3><div class="small">${w.log.map(esc).join('<br>')||'まだありません'}</div></div>`;
+  return html;
+}
+
 
 function genNextCandidates(){
   const grads=graduates().filter(c=>!c.dead);
@@ -3881,7 +4186,7 @@ function seasonalSettlement(){
  const pressure=Math.min(25,Math.floor(S.generation/400)+Math.floor(S.academy.reputation/25));
  if(pressure>0&&chance(0.35)){S.world.threat=clamp(S.world.threat+pressure,0,100);notes.push(`世代圧力で魔物脅威度 +${pressure}`)}
  const fe=facilityTurnEffects();if(fe)notes.push(fe);
- ['funds','food','materials'].forEach(k=>{S.academy[k]=clamp(Math.round(S.academy[k]),0,resourceCap(k))});
+ warSeasonalSettlement(notes);['funds','food','materials'].forEach(k=>{S.academy[k]=clamp(Math.round(S.academy[k]),0,resourceCap(k))});
  return notes;
 }
 function studentDetailText(c){
