@@ -67,6 +67,14 @@ input,select{background:var(--panel);color:var(--text);border:1px solid var(--li
 .tutorial ol{margin:6px 0;padding-left:22px}
 .cause{background:#2a2415;border:1px solid #6b5518;border-radius:10px;padding:11px 14px;margin:12px 0;font-size:14px}
 .result{background:#18251b;border:1px solid #33543a;border-radius:10px;padding:13px 15px;margin:12px 0}
+.gradMsgBox{max-height:320px;overflow-y:auto;border:1px solid #33543a;border-radius:10px;padding:8px 12px;margin:8px 0;background:#121c14}
+.gradMsg{padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px;line-height:1.5}
+.gradMsg:last-child{border-bottom:none}
+.gradMsg.important{background:rgba(255,193,7,.12);border-left:4px solid #ffc107;font-weight:bold}
+.gradMsg.death{background:rgba(244,67,54,.14);border-left:4px solid #f44336;font-weight:bold}
+.gradMsgBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.gradMsgBar button{padding:4px 10px;border-radius:999px;cursor:pointer}
+.gradMsgBar button.active{font-weight:bold;outline:2px solid var(--accent2)}
 .changes{font-size:13px;color:var(--muted)}
 .changes b{color:var(--accent2)}
 .changes b.neg{color:var(--bad)}
@@ -117,7 +125,7 @@ svg text{fill:var(--text);font-size:11px}
 <header>
   <div>
     <h1>歴史を紡ぐ魔法学園 <span style="color:var(--accent)">Prototype 0</span></h1>
-    <div class="sub">v1.86.1 戦争・侵攻TA版／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
+    <div class="sub">v1.87.0 多方面戦争版／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
   </div>
   <div class="row" id="savebar"></div>
 </header>
@@ -3055,6 +3063,27 @@ function maintenanceWarningHtml(){
  if(!warns.length)return `<p class="small">維持費（季節精算）：資金${m.funds}・資材${m.materials}／手持ちで約${m.funds?Math.floor(a.funds/m.funds):'∞'}回分</p>`;
  return warns.map(w=>`<p style="background:#5a1f1f;color:#ffd7d7;padding:8px;border-radius:8px;font-weight:bold">${w}</p>`).join('');
 }
+/* v1.87.0: 卒業生メッセージ一覧は高さ上限＋枠内スクロール＋件数・絞り込み・重要表示 */
+let gradMsgFilter='all';
+function setGradMsgFilter(f){gradMsgFilter=f;render()}
+function gradMsgKind(line){
+  if(/死亡|瀕死|救助が間に合わず/.test(line))return'death';
+  if(/記念碑|歴史に残り|幽霊|守護霊|石化|吸血鬼の眷属|魔導人形|レッサーグール/.test(line))return'important';
+  if(/交易|物資|補助金|食料が届|道具と資材/.test(line))return'support';
+  if(/魔法|技術提供|情報が届|森の様子/.test(line))return'knowledge';
+  return'activity';
+}
+function graduateMessagesHtml(title,text){
+  const lines=String(text||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  const kinds=lines.map(gradMsgKind);
+  const count=k=>kinds.filter(x=>x===k).length;
+  const important=count('death')+count('important');
+  const filters=[['all','全部 '+lines.length],['important','重要 '+important],['support','支援・物資 '+count('support')],['knowledge','知識・情報 '+count('knowledge')],['activity','活躍・近況 '+count('activity')]];
+  const shown=lines.map((line,i)=>({line,kind:kinds[i]})).filter(x=>gradMsgFilter==='all'||(gradMsgFilter==='important'?(x.kind==='death'||x.kind==='important'):x.kind===gradMsgFilter));
+  return `<div class="result"><b>${esc(title)}</b>（全${lines.length}件${important?'／重要'+important+'件':''}）
+  <div class="gradMsgBar">${filters.map(([k,label])=>`<button class="${gradMsgFilter===k?'active':''}" onclick="setGradMsgFilter('${k}')">${label}</button>`).join('')}<span class="small">枠内をスクロールできます</span></div>
+  <div class="gradMsgBox" tabindex="0">${shown.map(x=>`<div class="gradMsg ${x.kind==='death'?'death':x.kind==='important'?'important':''}">${x.kind==='death'?'⚠ ':x.kind==='important'?'★ ':''}${esc(x.line)}</div>`).join('')||'<div class="gradMsg">この種類のメッセージはありません</div>'}</div></div>`;
+}
 function renderHome(){
   ensureState();const a=S.academy,w=S.world;
   let statusHtml=`<div class="grid"><div class="card"><h2>学園の状態</h2>${maintenanceWarningHtml()}
@@ -3141,7 +3170,7 @@ function renderHome(){
     </div>`;
   }else if(S.phase==='postgrad'||S.phase==='nextgen'){
     playHtml+=`<div class="card"><h2>卒業後の世界</h2>
-      ${S.lastResult?`<div class="result"><b>${esc(S.lastResult.title)}</b><br>${esc(S.lastResult.text).replace(/\n/g,'<br>')}</div>`:'<p>卒業生たちが社会へ出ていきました。5年間の出来事を見届けます。</p>'}
+      ${S.lastResult?graduateMessagesHtml(S.lastResult.title,S.lastResult.text):'<p>卒業生たちが社会へ出ていきました。5年間の出来事を見届けます。</p>'}
       <p class="small">${graduates().slice(-100).filter(c=>c.generation===S.generation).map(c=>`${c.name}（${c.career}）`).join('、')}</p>
       ${S.phase==='postgrad'
         ?`<button class="primary" onclick="postgradYear();saveLocal();render()">卒業後 ${S.postYears+1}年目を見る</button>`
@@ -3175,16 +3204,23 @@ function renderHome(){
   return playHtml+statusHtml;
 }
 
-/* ============ v1.86.0 戦争・軍事行動 ============
+/* ============ v1.86.0 戦争・軍事行動／v1.87.0 多方面戦争 ============
+   本人の決定（v1.87.0）：複数国と同時戦争できる。関係が悪い国が次々に宣戦布告してくる。
    本人の決定：宣戦布告／国境紛争・挑発／傭兵・義勇軍介入／征服して傘下・併合を全部組み合わせ、
    最初から選択できるものと条件付きのものを分け、選択できないものはグレーアウトして
    マウスオン／フォーカス／タッチで「現在選択できない旨」と解放条件（現在値／必要値）を出す。
    数値は実装判断（Notionに分けて記録）。 */
 let warCountry=null,warNotice='';
 function ensureWar(){
+  if(S&&!S.territory)S.territory={forest:0,commerce:0,countries:[]};
   if(!S.war||typeof S.war!=='object')S.war={};
   const w=S.war;
-  if(w.active===undefined)w.active=null;
+  if(!w.wars||typeof w.wars!=='object'||Array.isArray(w.wars))w.wars={};
+  if(!w.warnings||typeof w.warnings!=='object')w.warnings={};
+  /* v1.87.0移行：旧単一戦争 w.active を国ごとの w.wars へ移す。w.wars が正で、w.active は操作対象の参照。 */
+  if(w.active&&w.active.country&&!w.wars[w.active.country])w.wars[w.active.country]=w.active;
+  Object.keys(w.wars).forEach(k=>{const a=w.wars[k];if(!a||typeof a!=='object'){delete w.wars[k];return}a.country=a.country||k;if(a.ceasefireWeeks===undefined)a.ceasefireWeeks=0;if(a.campaign===undefined)a.campaign=null;if(a.formation===undefined)a.formation='balance';if(a.prepWeeks===undefined)a.prepWeeks=0;if(a.score===undefined)a.score=0;if(a.weeks===undefined)a.weeks=0;if(a.wins===undefined)a.wins=0;if(a.losses===undefined)a.losses=0});
+  if(!w.active||!w.wars[w.active.country])w.active=Object.values(w.wars)[0]||null;else w.active=w.wars[w.active.country];
   if(!w.provoke)w.provoke={};
   if(!Array.isArray(w.foreignWars))w.foreignWars=[];
   if(w.mercenary===undefined)w.mercenary=null;
@@ -3198,6 +3234,22 @@ function ensureWar(){
   return w;
 }
 function warLog(text){const w=ensureWar();w.log.unshift(dateText()+'：'+text);w.log=w.log.slice(0,30)}
+function warList(){return Object.values(ensureWar().wars)}
+function warOf(name){return ensureWar().wars[name]||null}
+function warCount(){return Object.keys(ensureWar().wars).length}
+function warFocus(name){const w=ensureWar();if(w.wars[name]){w.active=w.wars[name];warCountry=name}}
+/* 多方面の不利（実装判断）：同時戦争が増えるほど1方面あたりの実効戦力が下がる */
+function warMultiFactor(){return 1/(1+0.25*Math.max(0,warCount()-1))}
+function warHostileCountries(){return COUNTRIES.filter(c=>warRelation(c.name)<=-3&&!warOf(c.name)&&!warIsConquered(c.name)&&!(S.territory.countries||[]).includes(c.name)&&warTruceLeft(c.name)<=0)}
+/* 敵対国が宣戦布告してくる週次確率（実装判断） */
+function warEnemyDeclareChance(name){
+  const rel=warRelation(name);if(rel>-3)return 0;
+  let p=rel<=-5?0.04:rel===-4?0.025:0.012;
+  p+=Math.min(0.03,0.005*Math.max(0,warHostileCountries().length-1));
+  p+=Math.min(0.04,0.01*warCount());
+  if(academyWarPower()<countryWarPower(name))p+=0.01;
+  return Math.min(0.15,p);
+}
 function militaryFacilityLevels(){return ['訓練場','防壁・見張り台','兵舎','結界中枢','辺境防衛拠点','武器庫','騎士館'].reduce((a,k)=>a+facilityLevel(k),0)}
 function academyWarPower(){return Math.round(S.academy.defense+militaryFacilityLevels()*2+Math.min(30,currentStudents().length))}
 function countryWarPower(name){ensureCountryStatus();const st=S.countryStatus[name]||{};return Math.round((st.defense||50)+(MAJOR_COUNTRIES.includes(name)?20:0))}
@@ -3215,7 +3267,7 @@ function warActionStatus(kind,name){
   const w=ensureWar();const reasons=[];const power=academyWarPower();const rel=warRelation(name);
   if(warActionUsedThisWeek())reasons.push('今週はすでに軍事行動を実行済みです。週を終えると次を実行できます');
   if(kind==='provoke'||kind==='declare'){
-    if(w.active)reasons.push('現在'+w.active.country+'と戦争中です。講和するか征服を終えると次を選べます');
+    if(warOf(name))reasons.push(name+'とはすでに戦争中です。戦争画面の戦況からTA・停戦・講和・征服を選んでください');
     if(warIsConquered(name))reasons.push(name+'はすでに武力で傘下／併合済みです');
     else if((S.territory.countries||[]).includes(name))reasons.push(name+'はすでに学園の傘下です');
     const truce=warTruceLeft(name);if(truce>0)reasons.push('講和後の休戦期間中です（残り'+truce+'週）。休戦が明けると選べます');
@@ -3238,9 +3290,8 @@ function warActionStatus(kind,name){
     if(!warCanPay(cost))reasons.push('派遣費用が足りません（'+warCostShortage(cost)+'）');
   }
   if(kind==='vassal'||kind==='annex'){
-    const a=w.active;
-    if(!a)reasons.push('現在戦争中ではありません。宣戦布告するか、挑発を重ねて相手に先に手を出させると戦争状態になります');
-    else if(a.country!==name)reasons.push('現在の戦争相手は'+a.country+'です。'+name+'とは戦争中ではありません');
+    const a=warOf(name);
+    if(!a)reasons.push(name+'とは戦争中ではありません。宣戦布告するか、挑発を重ねて相手に先に手を出させると戦争状態になります');
     else{
       const needScore=kind==='vassal'?50:80;const needRatio=kind==='vassal'?0.6:0.35;
       if(a.score<needScore)reasons.push('戦況が足りません（戦況スコア 現在'+a.score+'／必要'+needScore+'）。週ごとの戦闘で勝ち続けると上がります');
@@ -3248,15 +3299,17 @@ function warActionStatus(kind,name){
     }
   }
   if(kind==='assault'){
-    if(!w.active)reasons.push('現在戦争中ではありません。宣戦布告するか、挑発を重ねて戦争状態にすると侵攻作戦（TA）を始められます');
-    else if(w.active.campaign)reasons.push('現在侵攻作戦中です（'+w.active.campaign.cleared+'/'+w.active.campaign.totalWaves+'波）。作戦が終わると次を選べます');
-    else if(w.active.ceasefireWeeks>0)reasons.push('停戦中です（残り'+w.active.ceasefireWeeks+'週）。停戦が明けると侵攻できます');
+    const a=warOf(name);
+    if(!a)reasons.push(name+'とは戦争中ではありません。宣戦布告するか、挑発を重ねて戦争状態にすると侵攻作戦（TA）を始められます');
+    else if(a.campaign)reasons.push(name+'へ現在侵攻作戦中です（'+a.campaign.cleared+'/'+a.campaign.totalWaves+'波）。作戦が終わると次を選べます');
+    else if(a.ceasefireWeeks>0)reasons.push(name+'とは停戦中です（残り'+a.ceasefireWeeks+'週）。停戦が明けると侵攻できます');
     const cost={funds:30,food:20,materials:10};
     if(!warCanPay(cost))reasons.push('出撃費用が足りません（'+warCostShortage(cost)+'）');
   }
   if(kind==='ceasefire'||kind==='peace'){
-    if(!w.active)reasons.push('現在戦争中ではありません');
-    else if(kind==='ceasefire'&&w.active.ceasefireWeeks>0)reasons.push('すでに停戦中です（残り'+w.active.ceasefireWeeks+'週）');
+    const a=warOf(name);
+    if(!a)reasons.push(name+'とは戦争中ではありません');
+    else if(kind==='ceasefire'&&a.ceasefireWeeks>0)reasons.push(name+'とはすでに停戦中です（残り'+a.ceasefireWeeks+'週）');
   }
   return{ok:reasons.length===0,reasons};
 }
@@ -3268,18 +3321,27 @@ function warLockedHtml(label,desc,status,onclick){
 function warLockedNotice(el){warNotice=el?el.getAttribute('title'):'';render()}
 function setWarCountry(name){warCountry=name;warNotice='';render()}
 function warStart(name,cause){
-  const w=ensureWar();const enemy=countryWarPower(name);
-  w.active={country:name,cause,weeks:0,wins:0,losses:0,score:0,enemyPower:enemy,enemyPowerInit:enemy,ceasefireWeeks:0,startedGen:S.generation,startedTurn:S.turn,formation:'balance',campaign:null,prepWeeks:0};
-  w.provoke[name]=0;S.countryState[name]='戦争中（学園と）';
-  const flag=cause==='declare'?'war_started_by_academy':'war_provoked_into';
-  const title=cause==='declare'?name+'へ宣戦布告':name+'が先に手を出し戦争勃発';
-  const text=cause==='declare'
+  const w=ensureWar();if(w.wars[name])return w.wars[name];
+  const enemy=countryWarPower(name);
+  const a={country:name,cause,weeks:0,wins:0,losses:0,score:0,enemyPower:enemy,enemyPowerInit:enemy,ceasefireWeeks:0,startedGen:S.generation,startedTurn:S.turn,formation:'balance',campaign:null,prepWeeks:0,neglectWeeks:0};
+  w.wars[name]=a;w.active=a;warCountry=name;
+  w.provoke[name]=0;delete w.warnings[name];S.countryState[name]='戦争中（学園と）';
+  const fronts=warCount();
+  const flag=cause==='declare'?'war_started_by_academy':cause==='enemy'?'war_declared_on_academy':'war_provoked_into';
+  const title=cause==='declare'?name+'へ宣戦布告':cause==='enemy'?name+'が学園へ宣戦布告':name+'が先に手を出し戦争勃発';
+  let text=cause==='declare'
     ?S.academyName+'は'+name+'へ宣戦布告しました。周辺国は一斉に警戒を強めています。'
+    :cause==='enemy'
+    ?name+'が'+S.academyName+'へ宣戦布告しました。関係の悪化がついに戦争になりました。放置すると国境の被害が重くなります。TAで押し返すか、停戦・講和を検討してください。'
     :'挑発を重ねた末、'+name+'が国境で先に武力行使に出ました。'+S.academyName+'は大義名分を得て戦争状態に入ります。';
-  addHistory(title,['world','academy'],[],[player()?player().id:null].filter(Boolean),cause,text,{reputation:cause==='declare'?-5:-2,satisfaction:-3},[flag,'war_with_'+name],[name+'との戦争が学園史に残る']);
-  applyChanges({reputation:cause==='declare'?-5:-2,satisfaction:-3});
+  if(fronts>=2)text+=' 現在'+fronts+'カ国と同時戦争中です（多方面戦争：戦力が分散し、1方面あたりの実効戦力は'+Math.round(warMultiFactor()*100)+'%、週の戦費と満足度への負担が増えます）。';
+  const changes=cause==='declare'?{reputation:-5,satisfaction:-3}:cause==='enemy'?{reputation:-2,satisfaction:-5}:{reputation:-2,satisfaction:-3};
+  addHistory(title,['world','academy'],[],[player()?player().id:null].filter(Boolean),cause,text,changes,[flag,'war_with_'+name].concat(fronts>=2?['multi_front_war']:[]),[name+'との戦争が学園史に残る']);
+  applyChanges(changes);
   COUNTRIES.forEach(c=>{if(c.name===name)relDelta(c.name,-5);else if(countryDistance(name,c.name)<=3.5)relDelta(c.name,cause==='declare'?-2:-1);else if(cause==='declare')relDelta(c.name,-1)});
+  if(cause==='enemy'&&S.worldNews)S.worldNews.unshift(year()+'年'+season()+'：'+name+'が学園へ宣戦布告した。');
   warLog(text);warNotice=text;
+  return a;
 }
 function warProvoke(name){
   const st=warActionStatus('provoke',name);if(!st.ok){warNotice='現在は選択できません。'+st.reasons.join('／');render();return}
@@ -3318,7 +3380,7 @@ function warPeace(){
   else{changes={reputation:-1,satisfaction:2};text=name+'と痛み分けの講和が成立しました。賠償はなく、双方が兵を引きました。'}
   addHistory(name+'と講和',['world','academy'],[],[player()?player().id:null].filter(Boolean),'peace',text,changes,['war_peace_'+name],['12週間は休戦期間になる']);
   applyChanges(changes);relDelta(name,score>=30?-1:1);
-  S.countryState[name]='安定';w.truceUntil[name]={gen:S.generation,turn:S.turn+12};w.provoke[name]=0;w.active=null;
+  S.countryState[name]='安定';w.truceUntil[name]={gen:S.generation,turn:S.turn+12};w.provoke[name]=0;delete w.wars[name];delete w.warnings[name];w.active=Object.values(w.wars)[0]||null;
   warLog(text);warNotice=text;
   checkTrophies();saveLocal(true);render();
 }
@@ -3335,7 +3397,7 @@ function warConquer(kind){
   addHistory(name+'を'+label,['world','academy'],[],[player()?player().id:null].filter(Boolean),kind,text,changes,['war_conquered_'+name,kind==='annex'?'war_annexed_'+name:'war_vassal_'+name],[name+'の反発と維持が続く']);
   applyChanges(changes);relDelta(name,-5);
   COUNTRIES.forEach(c=>{if(c.name!==name&&countryDistance(name,c.name)<=3.5)relDelta(c.name,-5);else if(c.name!==name)relDelta(c.name,-1)});
-  w.active=null;w.provoke[name]=0;
+  delete w.wars[name];delete w.warnings[name];w.active=Object.values(w.wars)[0]||null;w.provoke[name]=0;
   warLog(text);warNotice=text;
   checkTrophies();saveLocal(true);render();
 }
@@ -3420,7 +3482,7 @@ function warCampaignWeekly(a){
   const c=a.campaign;const form=WAR_FORMATIONS[c.formation]||WAR_FORMATIONS.balance;c.weeks++;
   const cost={funds:Math.round(20*form.cost),food:Math.round(15*form.cost),materials:Math.round(10*form.cost)};
   const shortage=!warCanPay(cost);warPay(cost);
-  const power=academyWarPower()*form.power;
+  const power=academyWarPower()*form.power*warMultiFactor();
   let clearedNow=0,lostNow=0;const notes=[];
   for(let i=0;i<form.wavesPerWeek&&c.cleared<c.totalWaves&&c.losses<3;i++){
     const wave=c.cleared+1;const type=warWaveType(wave,c.totalWaves);
@@ -3448,14 +3510,14 @@ function warWeeklyTick(){
   /* 他国同士の戦争の発生：内戦・侵略の国を戦争として拾い、なければ低確率で新規発生 */
   COUNTRIES.forEach(c=>{
     const state=(S.countryState||{})[c.name];
-    if((state==='内戦'||state==='侵略')&&!w.foreignWars.some(f=>f.a===c.name||f.b===c.name)&&!(w.active&&w.active.country===c.name)&&!warIsConquered(c.name)){
+    if((state==='内戦'||state==='侵略')&&!w.foreignWars.some(f=>f.a===c.name||f.b===c.name)&&!warOf(c.name)&&!warIsConquered(c.name)){
       const others=COUNTRIES.filter(o=>o.name!==c.name&&!warIsConquered(o.name));
       if(others.length){const opp=others.sort((x,y)=>countryDistance(c.name,x.name)-countryDistance(c.name,y.name))[0];
         w.foreignWars.push({a:c.name,b:opp.name,weeks:ri(6,14)});warLog(c.name+'と'+opp.name+'の間で戦争が始まりました。義勇軍として介入できます。')}
     }
   });
   if(w.foreignWars.length<2&&chance(0.07)){
-    const pool=COUNTRIES.filter(c=>!warIsConquered(c.name)&&!(w.active&&w.active.country===c.name));
+    const pool=COUNTRIES.filter(c=>!warIsConquered(c.name)&&!warOf(c.name));
     if(pool.length>=2){const a=pick(pool);const near=pool.filter(c=>c.name!==a.name).sort((x,y)=>countryDistance(a.name,x.name)-countryDistance(a.name,y.name)).slice(0,4);
       const b=pick(near);
       if(!w.foreignWars.some(f=>(f.a===a.name&&f.b===b.name)||(f.a===b.name&&f.b===a.name))){
@@ -3480,22 +3542,56 @@ function warWeeklyTick(){
       warLog(text);w.mercenary=null;
     }
   }
-  /* 学園の戦争の週次処理 */
-  const a=w.active;if(!a)return;
-  if(a.ceasefireWeeks>0){a.ceasefireWeeks--;warLog(a.country+'との停戦中です（残り'+a.ceasefireWeeks+'週）。');if(a.ceasefireWeeks<=0)warLog(a.country+'との停戦が明け、戦争が再開しました。');return}
-  a.weeks++;
-  if(a.campaign){warCampaignWeekly(a)}
-  else{
-    /* 予兆・準備フェーズ：部隊編成・配置を整える。相手が先に手を出した戦争では小規模な襲撃が来ることがある */
-    a.prepWeeks=(a.prepWeeks||0)+1;
-    if(a.cause==='provoke'&&chance(0.25)){
-      applyChanges({food:-10,satisfaction:-3,defense:-1});
-      warLog(a.country+'の部隊が国境を襲撃しました。被害 食料-10・満足度-3・防衛力-1。侵攻作戦（TA）で押し返すか、講和を検討してください。');
-    }else if(a.prepWeeks===1||a.prepWeeks%4===0){
-      warLog(a.country+'との戦争は準備フェーズです（'+a.prepWeeks+'週目）。戦争画面で部隊編成を選び、「侵攻作戦を開始する（TA）」でWave制の攻城戦に入れます。');
+  /* 敵対国からの宣戦布告：予兆2週を経て開戦する。関係改善・休戦・傘下化で予兆は消える */
+  Object.keys(w.warnings).forEach(name=>{
+    if(warOf(name)||warIsConquered(name)||(S.territory.countries||[]).includes(name)||warTruceLeft(name)>0||warRelation(name)>-3){
+      delete w.warnings[name];warLog(name+'の宣戦布告の兆しは収まりました。');return;
     }
-  }
-  ensureCountryStatus();const st=S.countryStatus[a.country];if(st)st.defense=clamp(Math.round(a.enemyPower-(MAJOR_COUNTRIES.includes(a.country)?20:0)),0,100);
+    w.warnings[name]--;
+    if(w.warnings[name]<=0){delete w.warnings[name];warStart(name,'enemy')}
+    else warLog(name+'の軍が国境に集結しています。宣戦布告まであと約'+w.warnings[name]+'週です。関係を改善するか、防衛と戦費の準備をしてください。');
+  });
+  warHostileCountries().forEach(c=>{
+    if(w.warnings[c.name]!==undefined)return;
+    if(chance(warEnemyDeclareChance(c.name))){
+      w.warnings[c.name]=2;
+      const text=c.name+'との関係が敵対水準（関係'+warRelation(c.name)+'）のため、宣戦布告の兆しが出ています。あと約2週で開戦する見込みです。贈り物などで関係を-2以上に戻すと回避できます。';
+      warLog(text);if(S.worldNews)S.worldNews.unshift(year()+'年'+season()+'：'+c.name+'が学園への宣戦布告を準備しているという噂が流れた。');
+    }
+  });
+  /* 学園の戦争の週次処理（多方面：国ごとに進む） */
+  const fronts=warList();
+  if(fronts.length>=2)applyChanges({satisfaction:-(fronts.length-1)});
+  fronts.forEach(a=>{
+    w.active=a;
+    if(a.ceasefireWeeks>0){a.ceasefireWeeks--;warLog(a.country+'との停戦中です（残り'+a.ceasefireWeeks+'週）。');if(a.ceasefireWeeks<=0)warLog(a.country+'との停戦が明け、戦争が再開しました。');}
+    else{
+      a.weeks++;
+      /* 戦費（多方面ほど割高） */
+      const upkeep={funds:Math.round(15*(1+0.3*(fronts.length-1))),food:Math.round(10*(1+0.3*(fronts.length-1))),materials:Math.round(5*(1+0.3*(fronts.length-1)))};
+      const shortage=!warCanPay(upkeep);warPay(upkeep);
+      if(shortage){applyChanges({satisfaction:-3});warLog(a.country+'戦線の戦費が不足しています（必要 資金'+upkeep.funds+'・食料'+upkeep.food+'・資材'+upkeep.materials+'）。士気が下がっています。')}
+      if(a.campaign){a.neglectWeeks=0;warCampaignWeekly(a)}
+      else{
+        a.prepWeeks=(a.prepWeeks||0)+1;a.neglectWeeks=(a.neglectWeeks||0)+1;
+        /* 前線の小競り合い：実効戦力は多方面で分散する */
+        const power=academyWarPower()*warMultiFactor();
+        const winProb=clamp(0.5+(power-a.enemyPower)/120,0.1,0.9);
+        if(chance(winProb)){
+          a.score=clamp(a.score+3,-100,100);a.enemyPower=Math.max(5,a.enemyPower-2);
+          warLog(a.country+'戦線で小競り合いに勝ちました（戦況'+a.score+'、相手戦力'+Math.round(a.enemyPower)+'、戦費 資金-'+upkeep.funds+'・食料-'+upkeep.food+'・資材-'+upkeep.materials+'）。');
+        }else{
+          const dmg=1+Math.floor(a.neglectWeeks/4);
+          a.score=clamp(a.score-3,-100,100);
+          applyChanges({food:-5*dmg,satisfaction:-2*dmg,defense:-dmg});
+          warLog(a.country+'戦線で押し込まれました（戦況'+a.score+'、被害 食料-'+(5*dmg)+'・満足度-'+(2*dmg)+'・防衛力-'+dmg+'、戦費 資金-'+upkeep.funds+'・食料-'+upkeep.food+'・資材-'+upkeep.materials+'）。'+(a.cause==='enemy'?'宣戦布告された戦争を放置すると被害が重くなります。TAで押し返すか講和を検討してください。':'侵攻作戦（TA）で押し返すか、講和を検討してください。'));
+        }
+        if(a.prepWeeks===1)warLog(a.country+'との戦争は準備フェーズです。戦争画面で部隊編成を選び、「侵攻作戦を開始する（TA）」でWave制の攻城戦に入れます。');
+      }
+    }
+    ensureCountryStatus();const st=S.countryStatus[a.country];if(st)st.defense=clamp(Math.round(a.enemyPower-(MAJOR_COUNTRIES.includes(a.country)?20:0)),0,100);
+  });
+  w.active=Object.values(w.wars)[0]||null;
 }
 function warSeasonalSettlement(notes){
   const w=ensureWar();const held=w.conquered.concat(w.annexed);if(!held.length)return;
@@ -3518,36 +3614,41 @@ function renderWar(){
   ensureState();ensureCountryStatus();const w=ensureWar();
   if(!warCountry||!COUNTRIES.some(c=>c.name===warCountry))warCountry=(w.active&&w.active.country)||'群島自由連合バラッカコルセア群島';
   const name=warCountry;const rel=warRelation(name);const power=academyWarPower();const enemy=countryWarPower(name);
-  const a=w.active;
+  const fronts=warList();
   let html=`<div class="card"><h2>戦争・軍事行動</h2>${fundsBarHtml()}
-  <p class="small">学園の戦力：<b>${power}</b>（防衛力${Math.round(S.academy.defense)}＋軍事施設Lv${militaryFacilityLevels()}×2＋生徒数${Math.min(30,currentStudents().length)}）／軍事行動は週に1回まで。選択できない行動はグレーアウトされ、マウスオン・フォーカス・タップで理由と解放条件が出ます。</p>
+  <p class="small">学園の戦力：<b>${power}</b>（防衛力${Math.round(S.academy.defense)}＋軍事施設Lv${militaryFacilityLevels()}×2＋生徒数${Math.min(30,currentStudents().length)}）／軍事行動は週に1回まで。複数国と同時戦争できますが、戦力が分散します（現在${fronts.length}方面、1方面あたり実効戦力${Math.round(warMultiFactor()*100)}%）。関係が敵対（-3以下）の国は、予兆2週を経て宣戦布告してくることがあります。選択できない行動はグレーアウトされ、マウスオン・フォーカス・タップで理由と解放条件が出ます。</p>
   ${warNotice?`<div class="result">${esc(warNotice)}</div>`:''}`;
-  if(a){
-    html+=`<h3>戦争中：${esc(a.country)}（${a.cause==='declare'?'宣戦布告':'相手が先に手を出した'}）</h3>
-    <p class="small">${a.weeks}週目／${a.wins}勝${a.losses}敗／戦況スコア ${a.score}（-100〜100）／相手戦力 ${Math.round(a.enemyPower)}（開戦時${a.enemyPowerInit}）／${a.ceasefireWeeks>0?'停戦中（残り'+a.ceasefireWeeks+'週）':'戦闘中：週ごとに戦費 資金15・食料10・資材5がかかり、勝敗で戦況が動きます'}</p>
+  const warnNames=Object.keys(w.warnings);
+  if(warnNames.length)html+=`<h3>宣戦布告の予兆</h3><p class="small">${warnNames.map(n=>esc(n)+'（関係'+warRelation(n)+'、開戦まであと約'+w.warnings[n]+'週）').join('／')}。関係を-2以上に戻すと回避できます。</p>`;
+  if(fronts.length)html+=`<h3>戦争中の国（${fronts.length}カ国）</h3>`;
+  fronts.forEach(a=>{
+    const focus=`warFocus('${a.country}');`;
+    const causeLabel=a.cause==='declare'?'こちらから宣戦布告':a.cause==='enemy'?'相手から宣戦布告された':'相手が先に手を出した';
+    html+=`<h3>戦争中：${esc(a.country)}（${causeLabel}）</h3>
+    <p class="small">${a.weeks}週目／${a.wins}勝${a.losses}敗／戦況スコア ${a.score}（-100〜100）／相手戦力 ${Math.round(a.enemyPower)}（開戦時${a.enemyPowerInit}）／${a.ceasefireWeeks>0?'停戦中（残り'+a.ceasefireWeeks+'週）':'戦闘中：週ごとに戦費と前線の小競り合いがあり、多方面ほど戦費が割高で実効戦力が下がります'}</p>
     ${a.campaign?`<p class="small">侵攻作戦（TA）進行中：${a.campaign.cleared}/${a.campaign.totalWaves}波制圧／敗北累計${a.campaign.losses}/3（3回で撤退）／次の波は第${a.campaign.cleared+1}波（${warWaveType(a.campaign.cleared+1,a.campaign.totalWaves)}）／編成 ${WAR_FORMATIONS[a.campaign.formation].label}／週ごとに${WAR_FORMATIONS[a.campaign.formation].wavesPerWeek}波進みます</p>
-    <div class="actionGrid"><button class="choice" onclick="warRetreatAssault()"><b>侵攻作戦から撤退する</b><span>戦況スコア-10、満足度-4。態勢を立て直せます。</span></button></div>`
+    <div class="actionGrid"><button class="choice" onclick="${focus}warRetreatAssault()"><b>${esc(a.country)}への侵攻作戦から撤退する</b><span>戦況スコア-10、満足度-4。態勢を立て直せます。</span></button></div>`
     :`<p class="small">予兆・準備フェーズ：部隊編成・配置を選んでから侵攻作戦（TA）を開始してください。波数は難易度・相手勢力・学園戦力で決まり（見込み${warCampaignWaves(a)}波）、10波ごとに中ボス級、最後にボス級が出ます。制限時間はありません。</p>
-    <div class="actionGrid">${Object.entries(WAR_FORMATIONS).map(([k,f])=>`<button class="choice" onclick="warSetFormation('${k}')"><b>${f.label}${(a.formation||'balance')===k?'（選択中）':''}</b><span>${f.desc}</span></button>`).join('')}</div>
-    <div class="actionGrid">${warLockedHtml('侵攻作戦を開始する（TA）','出撃費用 資金30・食料20・資材10。Wave制の攻城戦に入り、週ごとに波が進む。制圧すれば後処理で戦利品・賠償と戦況の大きな前進。',warActionStatus('assault',a.country),'warStartAssault()')}</div>`}
+    <div class="actionGrid">${Object.entries(WAR_FORMATIONS).map(([k,f])=>`<button class="choice" onclick="${focus}warSetFormation('${k}')"><b>${f.label}${(a.formation||'balance')===k?'（選択中）':''}</b><span>${f.desc}</span></button>`).join('')}</div>
+    <div class="actionGrid">${warLockedHtml(a.country+'へ侵攻作戦を開始する（TA）','出撃費用 資金30・食料20・資材10。Wave制の攻城戦に入り、週ごとに波が進む。制圧すれば後処理で戦利品・賠償と戦況の大きな前進。',warActionStatus('assault',a.country),focus+'warStartAssault()')}</div>`}
     <div class="actionGrid">
-    ${warLockedHtml('停戦を申し入れる（8週間）','戦闘と戦費を止める。明ければ戦争再開。',warActionStatus('ceasefire',a.country),'warCeasefire()')}
-    ${warLockedHtml('講和する','戦況で条件が変わる。優勢なら賠償を受け取り、劣勢なら賠償を払う。講和後12週間は休戦。',warActionStatus('peace',a.country),'warPeace()')}
-    ${warLockedHtml('征服して傘下化する','相手を武力で傘下に入れる。反発と維持費、他国の警戒が重い。',warActionStatus('vassal',a.country),'warConquer(\'vassal\')')}
-    ${warLockedHtml('併合する','相手を完全に学園の領地にする。傘下化より反発も維持費も重い。',warActionStatus('annex',a.country),'warConquer(\'annex\')')}
+    ${warLockedHtml(a.country+'と停戦を申し入れる（8週間）','この戦線の戦闘と戦費を止める。明ければ戦争再開。',warActionStatus('ceasefire',a.country),focus+'warCeasefire()')}
+    ${warLockedHtml(a.country+'と講和する','戦況で条件が変わる。優勢なら賠償を受け取り、劣勢なら賠償を払う。講和後12週間は休戦。',warActionStatus('peace',a.country),focus+'warPeace()')}
+    ${warLockedHtml(a.country+'を征服して傘下化する','相手を武力で傘下に入れる。反発と維持費、他国の警戒が重い。',warActionStatus('vassal',a.country),focus+"warConquer('vassal')")}
+    ${warLockedHtml(a.country+'を併合する','相手を完全に学園の領地にする。傘下化より反発も維持費も重い。',warActionStatus('annex',a.country),focus+"warConquer('annex')")}
     </div>`;
-  }
+  });
   if(w.mercenary){
     const m=w.mercenary;
     html+=`<h3>義勇軍派遣中：${esc(m.side)}側（対${esc(m.enemy)}）</h3><p class="small">${m.weeks}/4週目。週ごとに報酬が入り、損害が出ることもあります。</p><div class="actionGrid"><button class="choice" onclick="warWithdrawMercenary()"><b>義勇軍を撤退させる</b><span>残りの報酬は受け取れず、評判が下がります。</span></button></div>`;
   }
-  html+=`<h3>対象国を選ぶ</h3><div class="row"><select onchange="setWarCountry(this.value)">${COUNTRIES.map(c=>`<option value="${esc(c.name)}"${c.name===name?' selected':''}>${esc(c.name)}（関係${warRelation(c.name)}・戦力${countryWarPower(c.name)}${warIsConquered(c.name)?'・支配中':''}）</option>`).join('')}</select></div>
-  <p class="small">${esc(name)}：関係${rel}（${relationStage(rel)}）／相手戦力${enemy}／状態${esc((S.countryState||{})[name]||'安定')}／挑発${w.provoke[name]||0}回${warTruceLeft(name)>0?'／休戦残り'+warTruceLeft(name)+'週':''}</p>
+  html+=`<h3>対象国を選ぶ</h3><div class="row"><select onchange="setWarCountry(this.value)">${COUNTRIES.map(c=>`<option value="${esc(c.name)}"${c.name===name?' selected':''}>${esc(c.name)}（関係${warRelation(c.name)}・戦力${countryWarPower(c.name)}${warIsConquered(c.name)?'・支配中':warOf(c.name)?'・戦争中':w.warnings[c.name]!==undefined?'・宣戦布告の予兆':''}）</option>`).join('')}</select></div>
+  <p class="small">${esc(name)}：関係${rel}（${relationStage(rel)}）／相手戦力${enemy}／状態${esc((S.countryState||{})[name]||'安定')}／挑発${w.provoke[name]||0}回${warTruceLeft(name)>0?'／休戦残り'+warTruceLeft(name)+'週':''}${warOf(name)?'／戦争中':w.warnings[name]!==undefined?'／宣戦布告の予兆（あと約'+w.warnings[name]+'週）':rel<=-3?'／敵対のため宣戦布告してくる可能性 週約'+Math.round(warEnemyDeclareChance(name)*100)+'%（予兆2週）':''}</p>
   <div class="actionGrid">
   ${warLockedHtml('国境紛争・挑発する（最初から選択可）','費用 資金10・食料5。関係-1。重ねるほど相手が先に手を出して戦争になる確率が上がる。大義名分がある分、他国の警戒は宣戦布告より小さい。',warActionStatus('provoke',name),`warProvoke('${name}')`)}
   ${warLockedHtml('宣戦布告する','開戦費用 資金50・食料30・資材20。関係-5、周辺国も警戒し評判が下がる。',warActionStatus('declare',name),`warDeclare('${name}')`)}
-  ${warLockedHtml('征服して傘下化する','戦争で勝ち続け、相手戦力を削ると選べる。',warActionStatus('vassal',name),'warConquer(\'vassal\')')}
-  ${warLockedHtml('併合する','さらに勝ち続け、相手戦力を大きく削ると選べる。',warActionStatus('annex',name),'warConquer(\'annex\')')}
+  ${warLockedHtml('征服して傘下化する','戦争で勝ち続け、相手戦力を削ると選べる。',warActionStatus('vassal',name),`warFocus('${name}');warConquer('vassal')`)}
+  ${warLockedHtml('併合する','さらに勝ち続け、相手戦力を大きく削ると選べる。',warActionStatus('annex',name),`warFocus('${name}');warConquer('annex')`)}
   </div>
   <h3>他国同士の戦争へ傭兵・義勇軍として介入する</h3>`;
   if(w.foreignWars.length){
