@@ -1711,13 +1711,13 @@ const ACTIONS=[
   if(S.dungeonLastTurn===undefined||S.turn-S.dungeonLastTurn>4)S.dungeonStreak=0;
   const mult=[1,0.7,0.45,0.3][Math.min(S.dungeonStreak||0,3)];
   S.dungeonStreak=(S.dungeonStreak||0)+1;S.dungeonLastTurn=S.turn;
-  if(chance(clamp(power,10,85)/100)){const gain=Math.round((70+power*1.4+rng()*70)*mult);return{text:`${p.name}たちはダンジョン深部まで到達し、財宝と素材を持ち帰りました。${mult<1?'連発の疲労で報酬は'+Math.round(mult*100)+'%になっています（4週空けると回復）。':''}`,changes:{funds:gain,materials:Math.round(gain/6),research:2},participants:[p.id]}}
+  if(chance(clamp(power,10,85)/100)){const gain=Math.round((35+power*0.7+rng()*35)*mult);return{text:`${p.name}たちはダンジョン深部まで到達し、財宝と素材を持ち帰りました。${mult<1?'連発の疲労で報酬は'+Math.round(mult*100)+'%になっています（4週空けると回復）。':''}`,changes:{funds:gain,materials:Math.round(gain/6),research:2},participants:[p.id]}}
   return{text:`${p.name}たちはダンジョンで魔物に追われ、負傷して撤退しました。`,changes:{satisfaction:-6},participants:[p.id]}}},
 {id:'subjugation',label:'魔物討伐依頼（中ボス・ボス）',desc:'ボス級は単発で高額だが、倒すと次のボス級が現れるまで8週かかる。中ボス級は安定した依頼収入。',
  apply(){const p=player();const power=(p.stats.str+p.stats.atk)/2+Math.min(S.academy.defense,80);
   const boss=S.turn>=(S.bossCooldownUntil||0)&&chance(0.3);
   const successRate=clamp((power-(boss?110:60))/100+0.5,0.1,0.9);
-  if(chance(successRate)){const gain=boss?450+Math.round(rng()*350):120+Math.round(rng()*80);
+  if(chance(successRate)){const gain=boss?250+Math.round(rng()*200):60+Math.round(rng()*40);
    if(boss)S.bossCooldownUntil=S.turn+8;
    return{text:`${p.name}たちは${boss?'ボス級魔物':'中ボス級魔物'}を討伐し、依頼報酬を受け取りました。${boss?'次のボス級が現れるまで8週ほどかかります。':''}`,changes:{funds:gain,reputation:boss?3:1},participants:[p.id]}}
   return{text:`${p.name}たちは魔物討伐に失敗し、撤退しました。`,changes:{satisfaction:-6,reputation:-1},participants:[p.id]}}},
@@ -1728,7 +1728,7 @@ const ACTIONS=[
   if(S.eventLastTurn===undefined||S.turn-S.eventLastTurn>4)S.eventStreak=0;
   const mult=[1,0.75,0.55,0.4][Math.min(S.eventStreak||0,3)];
   S.eventStreak=(S.eventStreak||0)+1;S.eventLastTurn=S.turn;
-  const gain=Math.round((40+Math.min(lv,20)*8+S.academy.reputation*0.8)*mult);
+  const gain=Math.round((20+Math.min(lv,20)*4+S.academy.reputation*0.4)*mult);
   return{text:`施設を一般開放し、大会も開催しました。観客収入が入りました。${mult<1?'連発で観客が飽き、収入は'+Math.round(mult*100)+'%になっています（4週空けると回復）。':''}`,changes:{funds:gain,satisfaction:4,reputation:2,food:-10},participants:[p.id]}}},
 {id:'research_sale',label:'研究成果の売却・特許',desc:'研究力と魔法知識が高いほど高額。',
  apply(){const p=player();const gain=Math.round(40+S.academy.research*3+(S.world.magic||0)*2+rng()*80);return{text:`研究成果を売却し、特許料を受け取りました。`,changes:{funds:gain,research:2},participants:[p.id]}}},
@@ -4281,14 +4281,14 @@ function chooseExamCandidate(i){
 
 function doEarnMoneyAction(){const p=player();const st=p?p.stats:{};
  const friendly=COUNTRIES.filter(c=>((S.countryRelations||{})[c.name]||0)>=3).length;
- let base=35+Math.floor((st.cha||50)/5)+friendly*3+facilityLevel('市場')*3+facilityLevel('購買部')*2;
- let what='アルバイト';let sat=-1;
- if(p&&p.department==='工作学部'){what='製作物の販売';base+=Math.floor((st.dex||50)/5)}
- else if(p&&p.department==='狩猟学部'){what='採取物の販売';base+=Math.floor((st.dex||50)/5)}
- else if(p&&p.department==='魔術学部'){what='家庭教師・講師';base+=Math.floor(((st.int||50)+(st.cha||50))/10)}
- else if(p&&p.department==='戦士学部'){what='護衛などの依頼受注';base+=Math.floor((st.atk||50)/5)}
- if((st.cha||0)>=70){what+='と芸能・演奏';base+=12;S.rareEncounterBoost=(S.rareEncounterBoost||0)+0.5}
- const success=chance(0.85);const gain=success?base+Math.floor(rng()*20):Math.floor(base/2);
+ let base=12+Math.floor((st.cha||50)/10)+friendly*2+facilityLevel('市場')*2+facilityLevel('購買部');
+ let what='アルバイト';let sat=-2;
+ if(p&&p.department==='工作学部'){what='製作物の販売';base+=Math.floor((st.dex||50)/8)}
+ else if(p&&p.department==='狩猟学部'){what='採取物の販売';base+=Math.floor((st.dex||50)/8)}
+ else if(p&&p.department==='魔術学部'){what='家庭教師・講師';base+=Math.floor(((st.int||50)+(st.cha||50))/16)}
+ else if(p&&p.department==='戦士学部'){what='護衛などの依頼受注';base+=Math.floor((st.atk||50)/8)}
+ if((st.cha||0)>=70){what+='と芸能・演奏';base+=8;S.rareEncounterBoost=(S.rareEncounterBoost||0)+0.5}
+ const success=chance(0.75);const gain=success?base+Math.floor(rng()*15):Math.floor(base/3);
  maybePeddler();
  return{text:`${p?p.name:'生徒'}は${what}で資金を稼ぎました。${success?'うまくいきました。':'思ったほど稼げませんでした。'}資金+${gain}。`,changes:{funds:gain,satisfaction:sat},participants:p?[p.id]:[],success,dept:p?p.department:'',subject:'資金を稼ぐ'}}
 
