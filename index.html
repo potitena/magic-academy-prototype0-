@@ -1824,8 +1824,10 @@ function nextGeneration(chosenName,chosenDept,opts){
   for(let i=1;i<intake;i++)students.push(newStudent(S.generation,false,null,null,used));
   if(opts){
     const pc=students[0];
-    if(opts.race)pc.race=opts.race;
-    if(opts.origin)pc.origin=opts.origin;
+    const RACE_MODS={'エルフ':{mag:2,dex:1,vit:-1},'ダークエルフ':{mag:2,agi:1,cha:-1},'ドワーフ':{vit:2,str:1,agi:-1},'巨人族':{vit:3,str:2,dex:-2},'オーク':{vit:2,str:2,int:-2},'獣人':{vit:1,agi:2,int:-1},'ライカンスロープ':{vit:2,agi:1,spi:-1},'小人族':{dex:2,luk:1,str:-2},'ケンタウロス':{agi:3,vit:1,dex:-1},'ラミア':{cha:2,mag:1,agi:-1}};
+    const ORIGIN_MODS={'壊世界':{spi:2,luk:-1},'北部森林の集落':{dex:1,agi:1},'湖と草原の村':{vit:1,cha:1},'廃坑・山岳の町':{vit:1,def:1},'王国の地方都市':{cha:1,int:1},'辺境の村':{vit:1,luk:1},'中央商工区':{cha:1,dex:1}};
+    if(opts.race&&opts.race!==pc.race){Object.entries(RACE_MODS[pc.race]||{}).forEach(([k,v])=>pc.stats[k]-=v*10);pc.race=opts.race;Object.entries(RACE_MODS[pc.race]||{}).forEach(([k,v])=>pc.stats[k]=clamp(pc.stats[k]+v*10,10,100))}
+    if(opts.origin&&opts.origin!==pc.origin){Object.entries(ORIGIN_MODS[pc.origin]||{}).forEach(([k,v])=>pc.stats[k]-=v*10);pc.origin=opts.origin;Object.entries(ORIGIN_MODS[pc.origin]||{}).forEach(([k,v])=>pc.stats[k]=clamp(pc.stats[k]+v*10,10,100))}
     if(opts.background){Object.entries(backgroundByName(pc.background).mods).forEach(([k,v])=>pc.stats[k]-=v);pc.background=opts.background;Object.entries(backgroundByName(opts.background).mods).forEach(([k,v])=>pc.stats[k]=clamp(pc.stats[k]+v,10,100))}
     if(opts.appearance)pc.appearance=opts.appearance;
     if(opts.statBonus)for(const k in opts.statBonus)pc.stats[k]=clamp(pc.stats[k]+opts.statBonus[k],10,100);
@@ -3159,13 +3161,13 @@ function renderHome(){
       <label>学部 ${sel('nextDept',DEPTS,cand0?cand0.dept:'')}</label><button onclick="randomNextGenDept()">ランダム</button></div>
       <div class="row" style="margin-top:8px"><label>種族 ${sel('nextRace',[...RACES.map(r=>r[0]),...RARE_RACES],cand0?cand0.race:'')}</label>
       <label>出身 ${sel('nextOrigin',ORIGINS,cand0?cand0.origin:'')}</label>
-      <label>出自 <select id="nextBackground" onchange="updatePoolNote()">${BACKGROUNDS.map(b=>`<option value="${b.name}"${cand0&&b.name===cand0.background?' selected':''}>${b.name}（ポイント${b.pool>=0?'+':''}${b.pool}）</option>`).join('')}</select></label></div>
+      <label>出自 <select id="nextBackground" onchange="updatePoolNote()">${BACKGROUNDS.map(b=>`<option value="${b.name}"${cand0&&b.name===cand0.background?' selected':''}>${b.name}（ポイント${b.pool>=0?'+':''}${b.pool}${Object.keys(b.mods).length?'／'+Object.entries(b.mods).map(([k,v])=>STAT_NAMES[k]+(v>=0?'+':'')+v).join('・'):''}）</option>`).join('')}</select></label></div>
       <div class="row" style="margin-top:8px"><label>髪型 ${sel('nextHairStyle',HAIR_STYLES,'')}</label>
       <label>髪色 ${sel('nextHairColor',HAIR_COLORS,'')}</label>
       <label>目の色 ${sel('nextEyeColor',EYE_COLORS,'')}</label>
       <label>服装 ${sel('nextOutfit',OUTFITS,'')}</label></div>
-      <h3>能力値ポイント配分</h3><p class="small" id="poolNote">能力値ポイント：${poolFor(cand0?cand0.background:'平民の子')}（基礎10＋出自補正）／各最大+50</p>
-      <div class="actionGrid">${Object.entries(STAT_NAMES).map(([k,v])=>`<label class="small">${v} +<input id="bonus_${k}" type="number" min="0" max="50" value="0" style="width:52px"></label>`).join('')}</div>
+      <h3>能力値ポイント配分</h3><p class="small" id="poolNote">能力値ポイント：<b>${poolFor(cand0?cand0.background:'平民の子')}</b>（基礎10＋出自補正${backgroundByName(cand0?cand0.background:'平民の子').pool>=0?'+':''}${backgroundByName(cand0?cand0.background:'平民の子').pool}）／配分済み 0／残り <b>${poolFor(cand0?cand0.background:'平民の子')}</b>／各最大+50<br>出自補正プレビュー：${esc(backgroundModsText(cand0?cand0.background:'平民の子'))}（入学時に最終能力値へ加算されます）</p>
+      <div class="actionGrid">${Object.entries(STAT_NAMES).map(([k,v])=>`<label class="small">${v} +<input id="bonus_${k}" type="number" min="0" max="50" value="0" style="width:52px" oninput="updatePoolNote()"></label>`).join('')}</div>
       <p style="margin-top:12px"><button class="primary" onclick="confirmNextGen()">このキャラで入学する</button></p>
     </div>`;
   }else if(S.phase==='postgrad'||S.phase==='nextgen'){
@@ -3615,7 +3617,26 @@ function renderWar(){
   if(!warCountry||!COUNTRIES.some(c=>c.name===warCountry))warCountry=(w.active&&w.active.country)||'群島自由連合バラッカコルセア群島';
   const name=warCountry;const rel=warRelation(name);const power=academyWarPower();const enemy=countryWarPower(name);
   const fronts=warList();
+  const guideNext=(()=>{
+    const warn=Object.keys(w.warnings);
+    if(warn.length)return '宣戦布告の予兆が出ています（'+warn.join('、')+'）。外交・贈り物で関係を-2以上に戻せば回避できます。戦うなら防衛力と資源を整えてください。';
+    const camp=fronts.find(a=>a.campaign);
+    if(camp)return esc(camp.country)+'への侵攻作戦（TA）が進行中です。週を進めると波が進みます。きつければ撤退・停戦・講和も選べます。';
+    if(fronts.length)return '戦争中です（'+fronts.map(a=>esc(a.country)).join('、')+'）。下の各戦線で部隊編成を選んで侵攻作戦（TA）を開始するか、きつければ停戦・講和を選んでください。勝ち続けて相手戦力を削ると傘下化／併合が選べるようになります。';
+    const need=rel<=-4?40:55;
+    if(power>=need&&!warIsConquered(name)&&warTruceLeft(name)<=0)return '学園の戦力'+power+'で、対象国「'+esc(name)+'」へ宣戦布告できます（必要'+need+'）。下の「宣戦布告する」から戦争を始められます。まずは挑発から始めることもできます。';
+    return 'まだ宣戦布告の戦力に届いていません（現在'+power+'／必要'+need+'、関係-4以下なら必要40）。今できるのは「国境紛争・挑発する」で相手に先に手を出させるか、防衛力・軍事施設・生徒数を上げて戦力を伸ばすことです。';
+  })();
   let html=`<div class="card"><h2>戦争・軍事行動</h2>${fundsBarHtml()}
+  <div class="tutorial"><b>軍事行動のやり方</b>
+  <ol style="margin:6px 0;padding-left:22px">
+  <li>下の「対象国を選ぶ」で攻めたい国を選ぶ</li>
+  <li>「国境紛争・挑発する」を重ねて相手に先に手を出させるか、戦力を上げて「宣戦布告する」（挑発は最初から選択可、宣戦布告は戦力55以上、関係-4以下なら40以上）</li>
+  <li>戦争になったら、戦争中の国の欄で部隊編成を選んで「侵攻作戦を開始する（TA）」。Wave制の攻城戦が週ごとに進みます</li>
+  <li>勝ち続けて相手戦力を削ると「傘下化」「併合」が選べるようになります。きつければ「停戦」（8週間）や「講和」で終わらせることもできます</li>
+  </ol>
+  <p class="small" style="margin:4px 0">軍事行動は週に1回までです。複数国と同時戦争もできますが、戦力が分散して不利になります。関係が敵対（-3以下）の国は、予兆2週を経て向こうから宣戦布告してくることもあります。</p>
+  <p style="margin:4px 0"><b>次にできること：</b>${guideNext}</p></div>
   <p class="small">学園の戦力：<b>${power}</b>（防衛力${Math.round(S.academy.defense)}＋軍事施設Lv${militaryFacilityLevels()}×2＋生徒数${Math.min(30,currentStudents().length)}）／軍事行動は週に1回まで。複数国と同時戦争できますが、戦力が分散します（現在${fronts.length}方面、1方面あたり実効戦力${Math.round(warMultiFactor()*100)}%）。関係が敵対（-3以下）の国は、予兆2週を経て宣戦布告してくることがあります。選択できない行動はグレーアウトされ、マウスオン・フォーカス・タップで理由と解放条件が出ます。</p>
   ${warNotice?`<div class="result">${esc(warNotice)}</div>`:''}`;
   const warnNames=Object.keys(w.warnings);
@@ -3692,7 +3713,15 @@ function pickCandidate(i){
 function randomNextGenName(){const el=document.getElementById('nextName');if(el)el.value=pick(NAMES)}
 function randomNextGenDept(){const el=document.getElementById('nextDept');if(el)el.value=pick(DEPTS)}
 function poolFor(background){return Math.max(0,10+backgroundByName(background).pool)}
-function updatePoolNote(){const el=document.getElementById('poolNote');const bg=(document.getElementById('nextBackground')||{}).value;if(el)el.textContent='能力値ポイント：'+poolFor(bg)+'（基礎10＋出自補正'+backgroundByName(bg).pool+'）／各最大+50'}
+function backgroundModsText(bg){const b=backgroundByName(bg);const mods=Object.entries(b.mods).map(([k,v])=>STAT_NAMES[k]+(v>=0?'+':'')+v).join('・');return b.name+'：ポイント'+(b.pool>=0?'+':'')+b.pool+(mods?'／能力補正 '+mods:'／能力補正なし')}
+function updatePoolNote(){
+  const el=document.getElementById('poolNote');if(!el)return;
+  const bg=(document.getElementById('nextBackground')||{}).value;
+  const pool=poolFor(bg);
+  let allocated=0;Object.keys(STAT_NAMES).forEach(k=>{const inp=document.getElementById('bonus_'+k);allocated+=clamp(parseInt(inp&&inp.value)||0,0,50)});
+  const left=pool-allocated;
+  el.innerHTML='能力値ポイント：<b>'+pool+'</b>（基礎10＋出自補正'+(backgroundByName(bg).pool>=0?'+':'')+backgroundByName(bg).pool+'）／配分済み '+allocated+'／残り <b'+(left<0?' style="color:var(--bad)"':'')+'>'+left+'</b>／各最大+50<br>出自補正プレビュー：'+esc(backgroundModsText(bg))+'（入学時に最終能力値へ加算されます。基礎能力値は10〜40のランダム＋学部・種族・出身補正のため、補正分はその上に乗ります）'+(left<0?'<br><span style="color:var(--bad)">配分がポイント総量を超えています。減らしてください。</span>':'');
+}
 function confirmNextGen(){
   const val=id=>(document.getElementById(id)||{}).value||'';
   const statBonus={};let total=0;
@@ -4388,7 +4417,7 @@ function studentDetailText(c){
 function personCard(c){
  const rel=relText(c);
  return `<div class="person"><b>${esc(c.name)}</b>${c.isPlayer?' <span class="tag gold">操作キャラ</span>':''}
- <span class="tag">第${c.generation}世代</span><span class="tag">${esc(c.race||'人間')}</span><span class="tag">${esc(c.origin||'中央商工区')}出身</span><span class="tag">${c.department}</span><span class="tag">${c.status}${c.career?'：'+c.career:''}</span>
+ <span class="tag">第${c.generation}世代</span><span class="tag">${esc(c.race||'人間')}</span><span class="tag">${esc(c.origin||'中央商工区')}出身</span>${c.background?`<span class="tag">出自：${esc(backgroundModsText(c.background))}</span>`:''}<span class="tag">${c.department}</span><span class="tag">${c.status}${c.career?'：'+c.career:''}</span>
  <div class="meta">学生カード／性格：${c.traits.join('、')}／才能：${STAT_NAMES[c.talent]||''}${c.bloodline?'／血筋：'+esc(c.bloodline):''}</div>
  <div class="meta">${studentDetailText(c)}</div>
  ${c.contributions.length?`<div class="meta">功績：${c.contributions.map(esc).join('、')}</div>`:''}
