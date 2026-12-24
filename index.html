@@ -3226,6 +3226,16 @@ function renderHome(){
    マウスオン／フォーカス／タッチで「現在選択できない旨」と解放条件（現在値／必要値）を出す。
    数値は実装判断（Notionに分けて記録）。 */
 let warCountry=null,warNotice='';
+/* v1.87.1: TAのWave結果を1波ずつ順に表示する演出。週は進まず、その週の軍事行動1回分として判定する。 */
+let warReplay=null,warReplayTimer=null;
+function warReplayStop(){if(warReplayTimer){clearInterval(warReplayTimer);warReplayTimer=null}}
+function warReplayNext(){if(!warReplay)return;warReplay.shown=Math.min(warReplay.lines.length,warReplay.shown+1);if(warReplay.shown>=warReplay.lines.length)warReplayStop();render()}
+function warReplaySkip(){if(!warReplay)return;warReplay.shown=warReplay.lines.length;warReplayStop();render()}
+function warReplayHtml(){if(!warReplay)return'';
+ const done=warReplay.shown>=warReplay.lines.length;
+ return `<div class="result"><b>侵攻作戦（TA）の戦闘経過</b>（${warReplay.shown}/${warReplay.lines.length}）<br><span class="small">週は進みません。その週の軍事行動として戦闘をその場で判定します。</span>
+ <div style="white-space:pre-line;margin-top:6px">${warReplay.lines.slice(0,warReplay.shown).map(esc).join('\n')}</div>
+ ${done?'<p class="small">戦闘終了。結果は上のとおりです（週は進んでいません）。</p>':`<div class="row" style="margin-top:8px"><button class="primary" onclick="warReplayNext()">次の波を見る</button><button onclick="warReplaySkip()">スキップして一括表示</button></div>`}</div>`}
 function ensureWar(){
   if(S&&!S.territory)S.territory={forest:0,commerce:0,countries:[]};
   if(!S.war||typeof S.war!=='object')S.war={};
@@ -3497,7 +3507,10 @@ function warStartAssault(){
   addHistory(a.country+'へ侵攻作戦開始（TA）',['world','academy'],[],[player()?player().id:null].filter(Boolean),'assault_start',head,{satisfaction:-2},['ta_assault_started'],['Wave制の攻城戦が始まる']);
   applyChanges({satisfaction:-2});warLog(head);
   const res=warResolveCampaignImmediate(a);
-  warNotice=head+'\n'+res.lines.join('\n')+'\n'+res.after;
+  warNotice='';
+  warReplay={lines:[head+' 週は進みません。その週の軍事行動として戦闘をその場で判定します。'].concat(res.lines,[res.after]),shown:1};
+  warReplayStop();
+  warReplayTimer=setInterval(()=>{if(!warReplay||warReplay.shown>=warReplay.lines.length){warReplayStop();return}warReplay.shown++;if(warReplay.shown>=warReplay.lines.length)warReplayStop();render()},700);
   saveLocal(true);render();
 }
 function warRetreatAssault(){
@@ -3678,13 +3691,13 @@ function renderWar(){
   <ol style="margin:6px 0;padding-left:22px">
   <li>下の「対象国を選ぶ」で攻めたい国を選ぶ</li>
   <li>「国境紛争・挑発する」を重ねて相手に先に手を出させるか、戦力を上げて「宣戦布告する」（挑発は最初から選択可、宣戦布告は戦力55以上、関係-4以下なら40以上）</li>
-  <li>戦争になったら、戦争中の国の欄で部隊編成を選んで「侵攻作戦を開始する（TA）」を押す。侵攻作戦を開始すると、その場で戦闘が始まります（週を終える必要はありません）。Wave制の攻城戦が最後まで進み、波ごとの結果が表示されます</li>
+  <li>戦争になったら、戦争中の国の欄で部隊編成を選んで「侵攻作戦を開始する（TA）」を押す。侵攻作戦を開始すると、その場で戦闘が始まります。週は進みません。その週の軍事行動として戦闘をその場で判定します。Wave結果は1波ずつ順に表示され、スキップして一括表示もできます。Wave制の攻城戦が最後まで進み、波ごとの結果が表示されます</li>
   <li>勝ち続けて相手戦力を削ると「傘下化」「併合」が選べるようになります。きつければ「停戦」（8週間）や「講和」で終わらせることもできます</li>
   </ol>
   <p class="small" style="margin:4px 0">軍事行動は週に1回までです。複数国と同時戦争もできますが、戦力が分散して不利になります。関係が敵対（-3以下）の国は、予兆2週を経て向こうから宣戦布告してくることもあります。</p>
   <p style="margin:4px 0"><b>次にできること：</b>${guideNext}</p></div>
   <p class="small">学園の戦力：<b>${power}</b>（防衛力${Math.round(S.academy.defense)}＋軍事施設Lv${militaryFacilityLevels()}×2＋生徒数${Math.min(30,currentStudents().length)}）／軍事行動は週に1回まで。複数国と同時戦争できますが、戦力が分散します（現在${fronts.length}方面、1方面あたり実効戦力${Math.round(warMultiFactor()*100)}%）。関係が敵対（-3以下）の国は、予兆2週を経て宣戦布告してくることがあります。選択できない行動はグレーアウトされ、マウスオン・フォーカス・タップで理由と解放条件が出ます。</p>
-  ${warNotice?`<div class="result" style="white-space:pre-line">${esc(warNotice)}</div>`:''}`;
+  ${warReplayHtml()}${warNotice?`<div class="result" style="white-space:pre-line">${esc(warNotice)}</div>`:''}`;
   const warnNames=Object.keys(w.warnings);
   if(warnNames.length)html+=`<h3>宣戦布告の予兆</h3><p class="small">${warnNames.map(n=>esc(n)+'（関係'+warRelation(n)+'、開戦まであと約'+w.warnings[n]+'週）').join('／')}。関係を-2以上に戻すと回避できます。</p>`;
   if(fronts.length)html+=`<h3>戦争中の国（${fronts.length}カ国）</h3>`;
@@ -3695,9 +3708,9 @@ function renderWar(){
     <p class="small">${a.weeks}週目／${a.wins}勝${a.losses}敗／戦況スコア ${a.score}（-100〜100）／相手戦力 ${Math.round(a.enemyPower)}（開戦時${a.enemyPowerInit}）／${a.ceasefireWeeks>0?'停戦中（残り'+a.ceasefireWeeks+'週）':'戦闘中：週ごとに戦費と前線の小競り合いがあり、多方面ほど戦費が割高で実効戦力が下がります'}</p>
     ${a.campaign?`<p class="small">侵攻作戦（TA）進行中：${a.campaign.cleared}/${a.campaign.totalWaves}波制圧／敗北累計${a.campaign.losses}/3（3回で撤退）／次の波は第${a.campaign.cleared+1}波（${warWaveType(a.campaign.cleared+1,a.campaign.totalWaves)}）／編成 ${WAR_FORMATIONS[a.campaign.formation].label}／週ごとに${WAR_FORMATIONS[a.campaign.formation].wavesPerWeek}波進みます</p>
     <div class="actionGrid"><button class="choice" onclick="${focus}warRetreatAssault()"><b>${esc(a.country)}への侵攻作戦から撤退する</b><span>戦況スコア-10、満足度-4。態勢を立て直せます。</span></button></div>`
-    :`<p class="small">予兆・準備フェーズ：部隊編成・配置を選んでから侵攻作戦（TA）を開始してください。波数は難易度・相手勢力・学園戦力で決まり（見込み${warCampaignWaves(a)}波）、10波ごとに中ボス級、最後にボス級が出ます。開始ボタンを押すとその場で全波の戦闘が進みます。制限時間はありません。</p>
+    :`<p class="small">予兆・準備フェーズ：部隊編成・配置を選んでから侵攻作戦（TA）を開始してください。波数は難易度・相手勢力・学園戦力で決まり（見込み${warCampaignWaves(a)}波）、10波ごとに中ボス級、最後にボス級が出ます。開始ボタンを押すとその場で全波の戦闘が進みます。週は進みません。その週の軍事行動として戦闘をその場で判定します。制限時間はありません。</p>
     <div class="actionGrid">${Object.entries(WAR_FORMATIONS).map(([k,f])=>`<button class="choice" onclick="${focus}warSetFormation('${k}')"><b>${f.label}${(a.formation||'balance')===k?'（選択中）':''}</b><span>${f.desc}</span></button>`).join('')}</div>
-    <div class="actionGrid">${warLockedHtml(a.country+'へ侵攻作戦を開始する（TA）','出撃費用 資金30・食料20・資材10。押したその場でWave制の攻城戦が最後まで進み、波ごとの結果と後処理（戦利品・賠償・被害）が表示される。',warActionStatus('assault',a.country),focus+'warStartAssault()')}</div>`}
+    <div class="actionGrid">${warLockedHtml(a.country+'へ侵攻作戦を開始する（TA）','出撃費用 資金30・食料20・資材10。週は進みません。その週の軍事行動として、その場でWave制の攻城戦を判定します。Wave結果は1波ずつ順に表示され、スキップして一括表示もできます。',warActionStatus('assault',a.country),focus+'warStartAssault()')}</div>`}
     <div class="actionGrid">
     ${warLockedHtml(a.country+'と停戦を申し入れる（8週間）','この戦線の戦闘と戦費を止める。明ければ戦争再開。',warActionStatus('ceasefire',a.country),focus+'warCeasefire()')}
     ${warLockedHtml(a.country+'と講和する','戦況で条件が変わる。優勢なら賠償を受け取り、劣勢なら賠償を払う。講和後12週間は休戦。',warActionStatus('peace',a.country),focus+'warPeace()')}
