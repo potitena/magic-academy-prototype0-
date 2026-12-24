@@ -1706,18 +1706,30 @@ const ACTIONS=[
 {id:'earn_money',label:'資金を稼ぐ',desc:'アルバイト・交易の手伝い・製作物や採取物の販売・依頼受注・家庭教師・芸能を組み合わせ、学部と能力で収入が変わる。',apply(){return doEarnMoneyAction()}},
  {id:'transfer_exam',label:'転科試験を受ける',desc:'学科タブの「転科試験を受ける」ボタンから受験します。上位学部の条件を満たしていない場合は受験できません。',apply(){return doTransferExamAction()}},
 
-{id:'dungeon',label:'冒険・ダンジョン／遺跡探索',desc:'深さで報酬が増える。資材・希少素材・資金が手に入る。失敗すると負傷する。',
- apply(){const p=player();const power=(p.stats.str+p.stats.mag+p.stats.agi)/3+S.academy.defense*0.5;const roll=rng()*100;
-  if(roll<power){const gain=Math.round(80+power*3+rng()*120);return{text:`${p.name}たちはダンジョン深部まで到達し、財宝と素材を持ち帰りました。`,changes:{funds:gain,materials:Math.round(gain/4),research:3},participants:[p.id]}}
-  return{text:`${p.name}たちはダンジョンで魔物に追われ、負傷して撤退しました。`,changes:{satisfaction:-5},participants:[p.id]}}},
-{id:'subjugation',label:'魔物討伐依頼（中ボス・ボス）',desc:'中ボス・ボス級ほど高額。防衛力と生徒の強さで成功率が変わる。',
- apply(){const p=player();const power=(p.stats.str+p.stats.atk)/2+S.academy.defense;const boss=chance(0.3);const need=boss?120:70;
-  if(power+rng()*40>need){const gain=boss?600+Math.round(rng()*600):200+Math.round(rng()*200);return{text:`${p.name}たちは${boss?'ボス級魔物':'中ボス級魔物'}を討伐し、依頼報酬を受け取りました。`,changes:{funds:gain,reputation:boss?3:1},participants:[p.id]}}
+{id:'dungeon',label:'冒険・ダンジョン／遺跡探索',desc:'まとまった資金・資材・研究が手に入るが危険。連発すると疲労で報酬が減る（4週空けると回復）。失敗すると負傷する。',
+ apply(){const p=player();const power=(p.stats.str+p.stats.mag+p.stats.agi)/3+Math.min(S.academy.defense,60)*0.5;
+  if(S.dungeonLastTurn===undefined||S.turn-S.dungeonLastTurn>4)S.dungeonStreak=0;
+  const mult=[1,0.7,0.45,0.3][Math.min(S.dungeonStreak||0,3)];
+  S.dungeonStreak=(S.dungeonStreak||0)+1;S.dungeonLastTurn=S.turn;
+  if(chance(clamp(power,10,85)/100)){const gain=Math.round((70+power*1.4+rng()*70)*mult);return{text:`${p.name}たちはダンジョン深部まで到達し、財宝と素材を持ち帰りました。${mult<1?'連発の疲労で報酬は'+Math.round(mult*100)+'%になっています（4週空けると回復）。':''}`,changes:{funds:gain,materials:Math.round(gain/6),research:2},participants:[p.id]}}
+  return{text:`${p.name}たちはダンジョンで魔物に追われ、負傷して撤退しました。`,changes:{satisfaction:-6},participants:[p.id]}}},
+{id:'subjugation',label:'魔物討伐依頼（中ボス・ボス）',desc:'ボス級は単発で高額だが、倒すと次のボス級が現れるまで8週かかる。中ボス級は安定した依頼収入。',
+ apply(){const p=player();const power=(p.stats.str+p.stats.atk)/2+Math.min(S.academy.defense,80);
+  const boss=S.turn>=(S.bossCooldownUntil||0)&&chance(0.3);
+  const successRate=clamp((power-(boss?110:60))/100+0.5,0.1,0.9);
+  if(chance(successRate)){const gain=boss?450+Math.round(rng()*350):120+Math.round(rng()*80);
+   if(boss)S.bossCooldownUntil=S.turn+8;
+   return{text:`${p.name}たちは${boss?'ボス級魔物':'中ボス級魔物'}を討伐し、依頼報酬を受け取りました。${boss?'次のボス級が現れるまで8週ほどかかります。':''}`,changes:{funds:gain,reputation:boss?3:1},participants:[p.id]}}
   return{text:`${p.name}たちは魔物討伐に失敗し、撤退しました。`,changes:{satisfaction:-6,reputation:-1},participants:[p.id]}}},
 {id:'escort',label:'護衛任務依頼',desc:'商隊や要人の護衛。国家関係も上がる。',
  apply(){const p=player();const gain=Math.round(120+S.academy.reputation*2+rng()*150);return{text:`${p.name}たちは商隊の護衛を無事に終え、報酬と信頼を得ました。`,changes:{funds:gain,reputation:2},participants:[p.id]}}},
-{id:'facility_open',label:'施設の一般開放・大会開催',desc:'温泉・劇場・競技場などの入場料と大会の観客収入。',
- apply(){const p=player();const lv=['温泉','劇場','競技場','博物館','美術館','音楽堂','決闘場'].reduce((a,n)=>a+(facilityLevel(n)||0),0);const gain=Math.round(50+lv*40+S.academy.reputation*2);return{text:`施設を一般開放し、大会も開催しました。観客収入が入りました。`,changes:{funds:gain,satisfaction:3},participants:[p.id]}}},
+{id:'facility_open',label:'施設の一般開放・大会開催',desc:'入場料と観客収入に加え、評判と満足度が上がる。連発すると観客が飽きて収入が減る（4週空けると回復）。',
+ apply(){const p=player();const lv=['温泉','劇場','競技場','博物館','美術館','音楽堂','決闘場'].reduce((a,n)=>a+(facilityLevel(n)||0),0);
+  if(S.eventLastTurn===undefined||S.turn-S.eventLastTurn>4)S.eventStreak=0;
+  const mult=[1,0.75,0.55,0.4][Math.min(S.eventStreak||0,3)];
+  S.eventStreak=(S.eventStreak||0)+1;S.eventLastTurn=S.turn;
+  const gain=Math.round((40+Math.min(lv,20)*8+S.academy.reputation*0.8)*mult);
+  return{text:`施設を一般開放し、大会も開催しました。観客収入が入りました。${mult<1?'連発で観客が飽き、収入は'+Math.round(mult*100)+'%になっています（4週空けると回復）。':''}`,changes:{funds:gain,satisfaction:4,reputation:2,food:-10},participants:[p.id]}}},
 {id:'research_sale',label:'研究成果の売却・特許',desc:'研究力と魔法知識が高いほど高額。',
  apply(){const p=player();const gain=Math.round(40+S.academy.research*3+(S.world.magic||0)*2+rng()*80);return{text:`研究成果を売却し、特許料を受け取りました。`,changes:{funds:gain,research:2},participants:[p.id]}}},
 {id:'craft_sale',label:'魔道具・薬の製作販売',desc:'工作・錬金系施設のレベルで単価が上がる。',
@@ -3852,10 +3864,31 @@ function afterFundsHtml(price){const f=S.academy.funds;if(f>=price)return `購�
 function priceLineHtml(price){return `<span class="priceLine">価格${fmtMoney(price)}／${afterFundsHtml(price)}</span>`}
 function shopUnit(kind){const lv=facilityLevel('購買部');return Math.max(1,Math.round((kind==='materials'?3:2)*(1-Math.min(0.5,lv*0.04))))}
 function merchantUnit(kind,rel){return Math.max(1,Math.round((kind==='materials'?4:3)*(1-(rel||0)*0.05)))}
-function tradeUnit(country,kind){const rel=(S.countryRelations||{})[country]||0;const weeks=tradeWeeks(country);return Math.max(1,Math.round((kind==='materials'?3:2)*(1+weeks*0.1-rel*0.05)))}
+/* v1.87.1 経済バランス: 交易所は国ごとの得意分野で安く買える（届くまで週数がかかる代わりに商工国の街の商人より安い）。
+   資材・食料の売値は最安の買値（密輸・購買部）以下に抑え、転売裁定は封じたまま。 */
+const TRADE_SPECIALTY={'鍛冶師連邦ハンマーフォール':'materials','緑樹獣連邦ヴェルデ':'materials','竜血山連合リュウガ':'materials','天空山脈国アエリウス':'materials','魔導機国マギテクニア':'materials','壊世界抱擁国家ストラータカースト':'materials','海洋連邦潮騒の国シエルマ':'food','草原騎馬連合国テングリ':'food','湖精王国フェアリリムル':'food','オムニア・アルマンディア帝国':'food','群島自由連合バラッカコルセア群島':'food','オルディナ商工国':'items','魔導王国マギアミスティカ':'items','砂漠商ジャワーヒル':'items','自由都市連合シティステート連盟':'items','神殿国家テオクラティア':'items','血薔薇ルナシャドウ公夜王国':'items','遺跡学術都市国家アーカイアビブリオ':'items','鉄騎士団領ヴァルハイムフロスト王国':'items'};
+function tradeSpecialty(country){return TRADE_SPECIALTY[country]||'items'}
+function tradeSpecialtyLabel(country){const k=tradeSpecialty(country);return k==='materials'?'得意：資材が安い':k==='food'?'得意：食料が安い':'得意：アイテムが安い'}
+function tradeUnit(country,kind){const rel=(S.countryRelations||{})[country]||0;const weeks=tradeWeeks(country);const lv=facilityLevel('交易所');
+ const spec=tradeSpecialty(country);const specFactor=spec===kind?0.5:(spec==='items'?1.0:1.15);
+ const base=kind==='materials'?4:3;
+ const unit=base*specFactor*(1+(weeks-1)*0.03)*(1-rel*0.04)*(1-Math.min(0.3,lv*0.03));
+ return Math.max(0.5,Math.round(unit*10)/10)}
+function tradeItemPrice(country,it){const rel=(S.countryRelations||{})[country]||0;const lv=facilityLevel('交易所');
+ const factor=(tradeSpecialty(country)==='items'?0.8:1.0)*(1-rel*0.02)*(1-Math.min(0.1,lv*0.01));
+ return Math.max(sellItemPrice(it.key,rel)+1,Math.round(it.price*factor))}
+function tradeItemStock(country){const pool=ITEMS.filter(x=>!x.peddlerOnly&&x.lv<=7);const h=hashText(country);return [0,1,2].map(i=>pool[(h+i*7)%pool.length])}
+function buyTradeItem(country,key){ensureItems();const it=ITEMS.find(x=>x.key===key);if(!it)return;const price=tradeItemPrice(country,it);
+ if(S.academy.funds<price){alert('資金が足りません（必要'+price+'／手持ち'+S.academy.funds+'）');return}
+ S.academy.funds-=price;S.items[key]=(S.items[key]||0)+1;saveLocal();render()}
+function sellTradeResource(country,kind){const amount=Math.min(qtyOf('tradeQty'),S.academy[kind]);
+ if(amount<=0){alert('売るものがありません');return}
+ S.academy[kind]-=amount;S.academy.funds=clamp(S.academy.funds+amount,0,resourceCap('funds'));
+ S.world.trade=cappedAdd(S.world.trade,Math.min(3,Math.floor(amount/100)),academyCap('trade'),0);
+ saveLocal();render()}
 function sellItemPrice(key,relation){const it=ITEMS.find(x=>x.key===key);const base=(it&&it.price)||100;return Math.max(1,Math.min(Math.floor(base*0.6),Math.round(base*0.5*(1+(relation||0)*0.1))))} /* v1.84.0: 行商人の最安値(0.7倍)以下に抑えて転売裁定を封じる */
 function dynText(mode,unit,qty,stock,extra){const a=S.academy;qty=clamp(isNaN(qty)?10:qty,1,99999);
- if(mode==='buy'){const total=unit*qty;return `単価${fmtMoney(unit)}×${fmtMoney(qty)}個＝合計${fmtMoney(total)}／${afterFundsHtml(total)}`}
+ if(mode==='buy'){const total=Math.round(unit*qty);return `単価${fmtMoney(unit)}×${fmtMoney(qty)}個＝合計${fmtMoney(total)}／${afterFundsHtml(total)}`}
  if(mode==='sell'){const amt=Math.min(qty,stock||0);const gain=unit*amt;const cap=resourceCap('funds');const after=Math.min(cap,a.funds+gain);const over=a.funds+gain-cap;return amt<=0?`<span class="shortage">売るものがありません（手持ち0）</span>`:`単価${fmtMoney(unit)}×${fmtMoney(amt)}個＝売却額${fmtMoney(gain)}／売却後 資金${fmtMoney(after)}${over>0?`<span class="shortage">（資金上限${fmtMoney(cap)}を超える${fmtMoney(over)}分は受け取れません。売れる個数までで止まります）</span>`:''}`}
  if(mode==='borrow'){const after=Math.min(resourceCap('funds'),a.funds+qty);const over=extra&&extra.limit!==undefined&&extra.limit!==null&&(extra.debt||0)+qty>extra.limit;return `${over?`<span class="shortage">借入上限${fmtMoney(extra.limit)}を超えます（残高${fmtMoney(extra.debt||0)}＋${fmtMoney(qty)}）</span>／`:''}借入後 資金${fmtMoney(after)}／残高${fmtMoney((extra?extra.debt||0:0)+qty)}`}
  if(mode==='repay'){const total=(extra?extra.debt||0:0);const pay=Math.min(qty,a.funds,total);return total<=0?'返済する借金はありません':`返済額${fmtMoney(pay)}（入力${fmtMoney(qty)}）／返済後 資金${fmtMoney(a.funds-pay)}・残高${fmtMoney(total-pay)}`}
@@ -3967,15 +4000,24 @@ function buyMerchant(kind){const rel=(S.countryRelations||{})['オルディナ�
 function sellMerchant(kind){const rel=(S.countryRelations||{})['オルディナ商工国']||0;const amount=Math.min(qtyOf('merchantQty'),S.academy[kind]);if(amount<=0){alert('売るものがありません');return}S.academy[kind]-=amount;S.academy.funds=clamp(S.academy.funds+sellPrice(kind,rel)*amount,0,resourceCap('funds'));saveLocal();render()}
 function tradeWeeks(country){return clamp(1+Math.floor(countryDistance('オルディナ商工国',country)/1.2),1,8)}
 function startTrade(country,kind){if(facilityLevel('交易所')<=0){alert('交易所を建設してください');return}const amount=qtyOf('tradeQty');const rel=(S.countryRelations||{})[country]||0;const weeks=tradeWeeks(country);
- const unit=tradeUnit(country,kind);const price=unit*amount;
+ const unit=tradeUnit(country,kind);const price=Math.round(unit*amount);
  if(S.academy.funds<price){alert('資金が足りません（必要'+price+'／手持ち'+S.academy.funds+'）');return}
  S.academy.funds-=price;if(!S.trades)S.trades=[];S.trades.push({country,kind,amount,weeksLeft:weeks});saveLocal();render()}
 function resolveTrades(){if(!S.trades||!S.trades.length)return;const done=[];S.trades.forEach(t=>{t.weeksLeft--;if(t.weeksLeft<=0)done.push(t)});S.trades=S.trades.filter(t=>t.weeksLeft>0);done.forEach(t=>{S.academy[t.kind]=clamp(S.academy[t.kind]+t.amount,0,9999)});if(done.length)S.lastTradeText=done.map(t=>t.country+'から'+(t.kind==='materials'?'資材':'食料')+t.amount+'が届きました').join('／')}
-function tradeHtml(){const lv=facilityLevel('交易所');if(lv<=0)return `<div class="card"><h2>交易所・他国交易</h2>${fundsBarHtml()}<p class="small">交易所を建設すると、他国の商人と交易できます。国の位置で価格と交易時間（1〜8週）が変わります。</p></div>`;
- const rows=COUNTRIES.map(c=>{const rel=(S.countryRelations||{})[c.name]||0;const w=tradeWeeks(c.name);return `<div class="person"><b>${c.name}</b> <span class="tag">関係${rel}</span> <span class="tag">交易${w}週</span><div class="actionGrid"><button class="choice" onclick="startTrade('${c.name}','materials')"><b>資材を交易で買う（${w}週後に届く）</b>${dynPriceHtml('buy',tradeUnit(c.name,'materials'),'tradeQty')}</button><button class="choice" onclick="startTrade('${c.name}','food')"><b>食料を交易で買う（${w}週後に届く）</b>${dynPriceHtml('buy',tradeUnit(c.name,'food'),'tradeQty')}</button></div></div>`}).join('');
- const pending=(S.trades||[]).map(t=>`<div class="small">${t.country}：${t.kind==='materials'?'資材':'食料'}${t.amount}、あと${t.weeksLeft}週</div>`).join('');
+function tradeHtml(){const lv=facilityLevel('交易所');if(lv<=0)return `<div class="card"><h2>交易所・他国交易</h2>${fundsBarHtml()}<p class="small">交易所を建設すると、他国の商人と資材・食料・アイテムの売買ができます。国ごとに得意分野があり、得意な品は商工国の街の商人より安く買えます（届くまで交易週数がかかります）。</p></div>`;
  const best=COUNTRIES.map(c=>({name:c.name,rel:(S.countryRelations||{})[c.name]||0})).sort((a,b)=>b.rel-a.rel)[0]||{name:'',rel:0};
- return `<div class="card"><h2>交易所 Lv${lv}・他国交易</h2>${fundsBarHtml()}<p class="small">国の位置で価格と交易時間（1〜8週）が変わります。関係が良いほど安くなります。支払いは注文時に資金から引かれ、品物は交易週数の後に届きます。</p>${qtyInputHtml('tradeQty')}<h3>アイテムを売る（関係が一番良い${best.name}の商人へ、関係${best.rel}）</h3>${sellItemsHtml(best.rel,'tradeQty')}${pending}${rows}</div>`}
+ const rows=COUNTRIES.map(c=>{const rel=(S.countryRelations||{})[c.name]||0;const w=tradeWeeks(c.name);
+  const items=tradeItemStock(c.name).map(it=>`<button class="choice" onclick="buyTradeItem('${c.name}','${it.key}')"><b>${it.name}を買う ${tradeItemPrice(c.name,it)}資金</b><span>${it.kind}／所持${itemCount(it.key)}（通常${it.price}資金）</span>${priceLineHtml(tradeItemPrice(c.name,it))}</button>`).join('');
+  return `<div class="person"><b>${c.name}</b> <span class="tag">関係${rel}</span> <span class="tag">交易${w}週</span> <span class="tag gold">${tradeSpecialtyLabel(c.name)}</span><div class="actionGrid"><button class="choice" onclick="startTrade('${c.name}','materials')"><b>資材を買う（${w}週後に届く）</b>${dynPriceHtml('buy',tradeUnit(c.name,'materials'),'tradeQty')}</button><button class="choice" onclick="startTrade('${c.name}','food')"><b>食料を買う（${w}週後に届く）</b>${dynPriceHtml('buy',tradeUnit(c.name,'food'),'tradeQty')}</button><button class="choice" onclick="sellTradeResource('${c.name}','materials')"><b>資材を売る</b><span>単価1。100個ごとに交易水準+1（最大+3）</span>${dynPriceHtml('sell',1,'tradeQty',S.academy.materials)}</button><button class="choice" onclick="sellTradeResource('${c.name}','food')"><b>食料を売る</b><span>単価1。100個ごとに交易水準+1（最大+3）</span>${dynPriceHtml('sell',1,'tradeQty',S.academy.food)}</button>${items}</div></div>`}).join('');
+ const pending=(S.trades||[]).map(t=>`<div class="small">注文中：${t.country}から${t.kind==='materials'?'資材':'食料'}${t.amount}、あと${t.weeksLeft}週で届きます</div>`).join('');
+ return `<div class="card"><h2>交易所 Lv${lv}・他国交易（買う・売る）</h2>${fundsBarHtml()}
+ <p class="small">国ごとに得意分野があります。得意な品（資材・食料・アイテム）は商工国の街の商人（資材単価4・食料単価3）より安く買えますが、資材・食料は届くまで交易週数（1〜8週）がかかります。関係が良い国ほど安く、交易所Lvでも安くなります。売ることもできます：資材・食料は単価1（100個ごとに交易水準+1、最大+3）、アイテムは下の一覧から売れます。個数は個数入力で指定します。</p>
+ ${qtyInputHtml('tradeQty')}
+ <h3>売る（資材・食料・アイテム）</h3>
+ <div class="actionGrid"><button class="choice" onclick="sellTradeResource('${best.name}','materials')"><b>資材を売る（${best.name}へ）</b><span>単価1。100個ごとに交易水準+1（最大+3）</span>${dynPriceHtml('sell',1,'tradeQty',S.academy.materials)}</button><button class="choice" onclick="sellTradeResource('${best.name}','food')"><b>食料を売る（${best.name}へ）</b><span>単価1。100個ごとに交易水準+1（最大+3）</span>${dynPriceHtml('sell',1,'tradeQty',S.academy.food)}</button></div>
+ <h4>アイテムを売る（関係が一番良い${best.name}の商人へ、関係${best.rel}）</h4>${sellItemsHtml(best.rel,'tradeQty')}
+ ${pending}
+ <h3>国ごとに買う・売る（得意分野で価格が変わります）</h3>${rows}</div>`}
 
 function renderAlbum(){
   ensureState();
@@ -4239,14 +4281,14 @@ function chooseExamCandidate(i){
 
 function doEarnMoneyAction(){const p=player();const st=p?p.stats:{};
  const friendly=COUNTRIES.filter(c=>((S.countryRelations||{})[c.name]||0)>=3).length;
- let base=12+Math.floor((st.cha||50)/10)+friendly*2+facilityLevel('市場')*2+facilityLevel('購買部');
- let what='アルバイト';let sat=-2;
- if(p&&p.department==='工作学部'){what='製作物の販売';base+=Math.floor((st.dex||50)/8)}
- else if(p&&p.department==='狩猟学部'){what='採取物の販売';base+=Math.floor((st.dex||50)/8)}
- else if(p&&p.department==='魔術学部'){what='家庭教師・講師';base+=Math.floor(((st.int||50)+(st.cha||50))/16)}
- else if(p&&p.department==='戦士学部'){what='護衛などの依頼受注';base+=Math.floor((st.atk||50)/8)}
- if((st.cha||0)>=70){what+='と芸能・演奏';base+=8;S.rareEncounterBoost=(S.rareEncounterBoost||0)+0.5}
- const success=chance(0.75);const gain=success?base+Math.floor(rng()*15):Math.floor(base/3);
+ let base=35+Math.floor((st.cha||50)/5)+friendly*3+facilityLevel('市場')*3+facilityLevel('購買部')*2;
+ let what='アルバイト';let sat=-1;
+ if(p&&p.department==='工作学部'){what='製作物の販売';base+=Math.floor((st.dex||50)/5)}
+ else if(p&&p.department==='狩猟学部'){what='採取物の販売';base+=Math.floor((st.dex||50)/5)}
+ else if(p&&p.department==='魔術学部'){what='家庭教師・講師';base+=Math.floor(((st.int||50)+(st.cha||50))/10)}
+ else if(p&&p.department==='戦士学部'){what='護衛などの依頼受注';base+=Math.floor((st.atk||50)/5)}
+ if((st.cha||0)>=70){what+='と芸能・演奏';base+=12;S.rareEncounterBoost=(S.rareEncounterBoost||0)+0.5}
+ const success=chance(0.85);const gain=success?base+Math.floor(rng()*20):Math.floor(base/2);
  maybePeddler();
  return{text:`${p?p.name:'生徒'}は${what}で資金を稼ぎました。${success?'うまくいきました。':'思ったほど稼げませんでした。'}資金+${gain}。`,changes:{funds:gain,satisfaction:sat},participants:p?[p.id]:[],success,dept:p?p.department:'',subject:'資金を稼ぐ'}}
 
