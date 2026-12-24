@@ -113,7 +113,7 @@ svg text{fill:var(--text);font-size:11px}
 <header>
   <div>
     <h1>歴史を紡ぐ魔法学園 <span style="color:var(--accent)">Prototype 0</span></h1>
-    <div class="sub">v1.85.0 アイテム売却版／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
+    <div class="sub">v1.85.1 自動セーブ即時化版／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
   </div>
   <div class="row" id="savebar"></div>
 </header>
@@ -473,7 +473,7 @@ function newGame(playerName,playerDept,seed,academyName,difficulty){
   if(S.founderLegacy==='歴史資料の束')S.historyCredit+=5;
   if(S.founderLegacy==='希少な薬草園')S.academy.food+=20;
   S.currentEventId=pickEventId();
-  saveLocal();
+  saveLocal(true); /* v1.85.1: 新規開始は即時保存 */
 }
 function year(){return S.baseYear+Math.floor(S.turn/48)}
 function schoolYear(){return Math.floor(S.turn/48)+1}
@@ -1877,13 +1877,13 @@ function restoreChoiceSnapshot(snap){
 function chooseEvent(choiceId){
   const ev=eventById(S.currentEventId);
   const ch=ev&&ev.choices.find(c=>c.id===choiceId);
-  if(!ev||!ch){S.phase='action';saveLocal();render();return}
+  if(!ev||!ch){S.phase='action';saveLocal(true);render();return}
   const _snap=snapshotForChoice();
   let res;
   try{res=ch.apply()}catch(e){
     restoreChoiceSnapshot(_snap);
     S.lastResult={title:ev.title+'：'+ch.label,text:'この選択は実行できませんでした（状態は選択前に戻しました）。別の選択肢を選んでください。',changes:{},flags:[],future:[]};
-    S.phase='eventResult';saveLocal();render();return;
+    S.phase='eventResult';saveLocal(true);render();return;
   }
   const applied=applyChanges(res.changes);
   const causeIds=ev.cause?ev.cause():[];
@@ -1900,7 +1900,7 @@ function chooseEvent(choiceId){
   hist.eventId=ev.id;
   S.lastResult={title:ev.title+'：'+ch.label,text:res.text,changes:applied,flags:res.flags||[],future:res.future||[]};
   S.phase='eventResult';
-  saveLocal();render();
+  saveLocal(true);render(); /* v1.85.1: イベント選択確定は即時保存 */
 }
 function chooseAction(actionId){
   let act=ACTIONS.find(a=>a.id===actionId);
@@ -1933,7 +1933,7 @@ function chooseAction(actionId){
   }
   S.lastResult={title:'個人行動：'+act.label,text:res.text+extra,changes:applied,flags:[],future:[]};
   S.phase='actionResult';
-  saveLocal();render();
+  saveLocal(true);render(); /* v1.85.1: 個人行動確定は即時保存 */
 }
 function endTurn(){
   ensureDerivedState();{const se=season();S.seasonWeatherSeen[se]=S.seasonWeatherSeen[se]||[];if(!S.seasonWeatherSeen[se].includes(S.weather))S.seasonWeatherSeen[se].push(S.weather)}
@@ -1950,11 +1950,11 @@ function endTurn(){
   else if(S.turn===48||S.turn===96){startExam('promotion')}
   else if(isEventWeek()){S.phase='event';S.currentEventId=pickEventId()}
   else{S.phase='action'}
-  saveLocal();render();
+  saveLocal(true);render(); /* v1.85.1: 週終了は即時保存 */
 }
 
 /* ============ セーブ ============ */
-let _lastAutosave=0;
+let _lastAutosave=0,_saveDirty=false; /* v1.85.1: スロットルで捨てた分を未保存として覚える */
 function* saveJsonParts(obj){obj=obj||S;
   // 巨大セーブでも文字列長上限に当たらないよう、キーごと・配列は1000件ごとに分割して書き出す
   yield '{';let first=true;
@@ -2090,23 +2090,30 @@ async function exportDetailGz(){
   catch(e){alert('詳細アーカイブを書き出せませんでした\n'+(e&&e.message?e.message:e))}
 }
 let _saveWarning='';
-function saveLocal(force){
+function saveLocal(force,silent){
+  if(!S)return false;
   const now=Date.now();
-  if(!force&&now-_lastAutosave<10000)return false;
+  if(!force&&now-_lastAutosave<10000){_saveDirty=true;return false}
   _lastAutosave=now;
   S.saveSummary={generation:S.generation,schoolYear:schoolYear(),month:month(),week:week(),season:season(),dateText:dateText(),academyName:S.academyName};
   try{
     const text=JSON.stringify(normalSaveData());
     localStorage.setItem('proto0_save',text);
-    _saveWarning='';
+    _saveWarning='';_saveDirty=false;
     return true;
   }catch(e){
     /* v1.84.0 B-3: 保存失敗を無言で握りつぶさず、画面上部に警告を出し続ける。 */
     _saveWarning='⚠ ブラウザへの自動保存に失敗しました（セーブが大きすぎる可能性があります）。「通常セーブGZ書き出し」でファイルに保存してください。';
-    if(force)alert(_saveWarning+'\n'+(e&&e.message?e.message:e));
+    _saveDirty=true;
+    if(force&&!silent)alert(_saveWarning+'\n'+(e&&e.message?e.message:e));
     return false;
   }
 }
+/* v1.85.1: タブを閉じる／再読み込み／画面が隠れる直前に未保存分をフラッシュする */
+function flushAutosave(){if(_saveDirty&&S)saveLocal(true,true)}
+window.addEventListener('beforeunload',flushAutosave);
+window.addEventListener('pagehide',flushAutosave);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushAutosave()});
 function loadLocal(){
   try{const raw=localStorage.getItem('proto0_save');if(!raw)return false;
     S=JSON.parse(raw);ensureState();rng=mulberry(S.seed+S.history.length*7919+S.turn*104729+S.generation*1299709);
@@ -3201,7 +3208,7 @@ function confirmNextGen(){
     statBonus,lineage:cand?cand.label:null,relatives:cand?cand.relatives:[]
   });saveLocal();render();
 }
-function toAction(){ensureCountryStatus();if(S._pendingEvents.length){S.currentEventId=S._pendingEvents.shift();S.phase='event'}else S.phase='action';saveLocal();render()}
+function toAction(){ensureCountryStatus();if(S._pendingEvents.length){S.currentEventId=S._pendingEvents.shift();S.phase='event'}else S.phase='action';saveLocal(true);render()}
 function renderPeople(){
   const grads=graduates();
   const tabs=pageTabs(grads.length,200,peopleGradTabIndex,'setPeopleGradTab',(i)=>`${i*200+1}〜${Math.min(grads.length,(i+1)*200)}人`);
