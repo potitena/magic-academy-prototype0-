@@ -124,7 +124,7 @@ svg text{fill:var(--text);font-size:11px}
 <header>
   <div>
     <h1>歴史を紡ぐ魔法学園 <span style="color:var(--accent)">Prototype 0</span></h1>
-    <div class="sub">v1.87.4 製作販売バランス版／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
+    <div class="sub">v1.87.5 需要逓減・回復期間版／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
   </div>
   <div class="row" id="savebar"></div>
 </header>
@@ -1687,21 +1687,21 @@ const ACTIONS=[
   return{text:`施設を一般開放し、大会も開催しました。観客収入が入りました。${mult<1?'連発で観客が飽き、収入は'+Math.round(mult*100)+'%になっています（4週空けると回復）。':''}`,changes:{funds:gain,satisfaction:4,reputation:2,food:-10},participants:[p.id]}}},
 {id:'research_sale',label:'研究成果の売却・特許',desc:'研究力と魔法知識が高いほど高額。',
  apply(){const p=player();const gain=Math.round(40+S.academy.research*3+(S.world.magic||0)*2+rng()*80);return{text:`研究成果を売却し、特許料を受け取りました。`,changes:{funds:gain,research:2},participants:[p.id]}}},
-{id:'craft_sale',label:'魔道具・薬の製作販売',desc:'施設ごとに作れる物・材料・売値が違う（売値上限245）。連発すると需要が下がり売上が逓減する（4週空けると回復）。材料不足時は作れる物に落ちる。',
+{id:'craft_sale',label:'魔道具・薬の製作販売',desc:'施設ごとに作れる物・材料・売値が違う（売値上限245）。連発で売上100→70→45→30→0%。回復は8週空けて30%、12週で45%、24週で70%、1年（48週）で100%。材料不足時は作れる物に落ちる。',
  apply(){const p=player();
   const PRODUCTS=[['手作りの小物',null,0,8,0,34],['鉄の道具','鍛冶場',1,15,0,46],['鋼の武具','鍛冶場',4,30,0,92],['魔鉄の武具','鍛冶場',7,55,5,155],['龍鱗の武具','鍛冶場',10,90,10,235],['回復薬','錬金工房',1,6,8,44],['上級ポーション','錬金工房',4,14,16,86],['霊薬','錬金工房',7,26,30,148],['万能薬','錬金工房',10,45,50,230],['木工品','大工房',1,12,0,42],['家具','大工房',4,28,0,88],['魔導家具','大工房',7,50,6,150],['結界建築部材','大工房',10,85,10,225],['からくり細工','機械工房',1,16,0,48],['魔導機関','機械工房',4,34,4,96],['自律人形部品','機械工房',7,60,8,160],['魔導機核','機械工房',10,95,12,240],['装身具','宝石工房',1,14,0,46],['宝石細工','宝石工房',4,30,0,94],['魔宝石','宝石工房',7,55,5,158],['星辰宝石','宝石工房',10,90,10,245]].map(a=>({name:a[0],facility:a[1],lv:a[2],materials:a[3],food:a[4],price:a[5]}));
-  if(S.craftLastTurn===undefined||S.turn-S.craftLastTurn>4)S.craftStreak=0;
-  const mult=[1,0.7,0.45,0.3][Math.min(S.craftStreak||0,3)];
+  const cd=craftDemand();S.craftStreak=cd.streak;const mult=cd.mult;
+  if(mult===0)return{text:`製作販売：需要が尽きていて売れませんでした（売上0%、材料は消費していません）。あと約${cd.next?cd.next.weeks:8}週空けると需要30%まで回復します（12週で45%、24週で70%、1年で100%）。`,changes:{},participants:[p.id]};
   const unlocked=PRODUCTS.filter(pr=>!pr.facility||(facilityLevel(pr.facility)||0)>=pr.lv);
   const affordable=unlocked.filter(pr=>S.academy.materials>=pr.materials&&S.academy.food>=pr.food);
   if(!affordable.length){const c=unlocked.slice().sort((a,b)=>(a.materials+a.food)-(b.materials+b.food))[0];
    return{text:`製作販売：材料が足りず作れませんでした。最も安い「${c.name}」でも資材${c.materials}${c.food?'・食料'+c.food:''}が必要です（現在 資材${S.academy.materials}・食料${S.academy.food}）。`,changes:{},participants:[p.id]}}
   const scored=affordable.map(pr=>{const price=Math.min(245,Math.round(pr.price*mult));return{pr,price,net:price-pr.materials-pr.food}}).sort((a,b)=>b.net-a.net);
   const best=scored[0];
-  if(best.net<=0)return{text:`製作販売：需要が下がり切っていて（売上${Math.round(mult*100)}%）、材料費を回収できません。4週ほど空けると需要が回復します。`,changes:{},participants:[p.id]};
+  if(best.net<=0)return{text:`製作販売：需要が下がっていて（売上${Math.round(mult*100)}%）、材料費を回収できません。${cd.next?'あと約'+cd.next.weeks+'週空けると需要'+cd.next.pct+'%に回復します。':''}`,changes:{},participants:[p.id]};
   S.craftStreak=(S.craftStreak||0)+1;S.craftLastTurn=S.turn;
   const pr=best.pr,changes={funds:best.price,materials:-pr.materials};if(pr.food)changes.food=-pr.food;
-  return{text:`「${pr.name}」${pr.facility?'（'+pr.facility+'Lv'+(facilityLevel(pr.facility)||0)+'）':''}を製作して販売しました。材料：資材${pr.materials}${pr.food?'・食料'+pr.food:''}／売上${best.price}（需要${Math.round(mult*100)}%${mult<1?'、連発で低下中。4週空けると回復':''}）／純利益${best.net}。`,changes,participants:[p.id]}}},
+  return{text:`「${pr.name}」${pr.facility?'（'+pr.facility+'Lv'+(facilityLevel(pr.facility)||0)+'）':''}を製作して販売しました。材料：資材${pr.materials}${pr.food?'・食料'+pr.food:''}／売上${best.price}（需要${Math.round(mult*100)}%${mult<1?'、連発で低下中。回復は8週空けて30%、12週で45%、24週で70%、1年で100%':''}）／純利益${best.net}。`,changes,participants:[p.id]}}},
 {id:'dispatch',label:'教師・専門家派遣／授業公開',desc:'他国への派遣と授業の一般公開・通信教育。評判が高いほど高額。',
  apply(){const p=player();const gain=Math.round(60+S.academy.reputation*3+rng()*100);return{text:`教師派遣と授業公開で受講料収入を得ました。`,changes:{funds:gain,reputation:1},participants:[p.id]}}},
 {id:'bounty',label:'賞金首捕獲・発掘権販売・土地貸し',desc:'賞金首の捕獲、遺跡の発掘権販売、空き土地の貸し出し。',
@@ -1709,6 +1709,8 @@ const ACTIONS=[
 {id:'rest',label:'休む',desc:'満足度が回復する。',
  apply(){const p=player();return{text:`${p.name}はゆっくり休み、英気を養いました。`,changes:{satisfaction:5},participants:[p.id]}}}
 ];
+function craftDemand(){const gap=S.craftLastTurn===undefined?999:S.turn-S.craftLastTurn;let st=S.craftStreak||0;if(gap>=48)st=0;else if(gap>=24)st=Math.min(st,1);else if(gap>=12)st=Math.min(st,2);else if(gap>=8)st=Math.min(st,3);const pcts=[100,70,45,30,0];let next=null;for(const[t,s2]of[[8,3],[12,2],[24,1],[48,0]]){if(s2<st&&gap<t){next={weeks:t-gap,pct:pcts[s2]};break}}return{streak:st,gap,mult:pcts[Math.min(st,4)]/100,next}}
+function craftDemandText(){const d=craftDemand();return '現在の需要'+Math.round(d.mult*100)+'%'+(d.next?'（あと約'+d.next.weeks+'週空けると'+d.next.pct+'%に回復）':'')}
 const ACTION_CATEGORIES=[
  ['学習・日常',['study','friend','research','rest']],
  ['学園・領地',['help','exchange','facility_work','prep','expand_land','expand_land10','transfer_exam']],
@@ -3075,7 +3077,7 @@ function renderHome(){
       ${(month()===1&&week()===1)?newYearReviewHtml():''}
       ${vacationInfo()?'<p class="small">'+vacationInfo().label+'中は授業を選べません。他の行動の上昇量が'+vacationInfo().mult+'倍になります。</p>':''}
       ${(month()===6&&week()===1)?'<p class="small">雨季・水脈増水の週です。学校の仕事を手伝う／交流する／周囲を探索する／施設整備をする／土地を拡張する、で別種イベントが起こります。</p>':''}
-      ${ACTION_CATEGORIES.map(([cat,ids])=>`<h3 class="actionCat">${cat}（${ids.length}件）</h3><div class="actionGrid">${ids.map(id=>ACTIONS.find(a=>a.id===id)).filter(Boolean).map(act=>{const dis=vacationInfo()&&act.id==='study';const lp=(act.id==='expand_land'||act.id==='expand_land10')?landPrice():null;const mult=act.id==='expand_land10'?10:1;const costLine=lp?`<span class="priceLine">必要 資金${fmtMoney(lp.funds*mult)}・資材${fmtMoney(lp.materials*mult)}（${lp.regionName}）／実行後 資金${fmtMoney(S.academy.funds-lp.funds*mult)}・資材${fmtMoney(S.academy.materials-lp.materials*mult)}${(S.academy.funds<lp.funds*mult||S.academy.materials<lp.materials*mult)?'<span class="shortage">／不足：'+[S.academy.funds<lp.funds*mult?'資金あと'+fmtMoney(lp.funds*mult-S.academy.funds):'',S.academy.materials<lp.materials*mult?'資材あと'+fmtMoney(lp.materials*mult-S.academy.materials):''].filter(Boolean).join('・')+'</span>':''}</span>`:'';return `<button class="choice" ${dis?'disabled':''} onclick="chooseAction('${act.id}')"><b>${act.label}${dis?'（休暇中は不可）':''}</b>${costLine}<span class="actTip">${act.desc}<br>${choicePreviewHtml(act)}</span></button>`}).join('')}</div>`).join('')}
+      ${ACTION_CATEGORIES.map(([cat,ids])=>`<h3 class="actionCat">${cat}（${ids.length}件）</h3><div class="actionGrid">${ids.map(id=>ACTIONS.find(a=>a.id===id)).filter(Boolean).map(act=>{const dis=vacationInfo()&&act.id==='study';const lp=(act.id==='expand_land'||act.id==='expand_land10')?landPrice():null;const mult=act.id==='expand_land10'?10:1;const costLine=lp?`<span class="priceLine">必要 資金${fmtMoney(lp.funds*mult)}・資材${fmtMoney(lp.materials*mult)}（${lp.regionName}）／実行後 資金${fmtMoney(S.academy.funds-lp.funds*mult)}・資材${fmtMoney(S.academy.materials-lp.materials*mult)}${(S.academy.funds<lp.funds*mult||S.academy.materials<lp.materials*mult)?'<span class="shortage">／不足：'+[S.academy.funds<lp.funds*mult?'資金あと'+fmtMoney(lp.funds*mult-S.academy.funds):'',S.academy.materials<lp.materials*mult?'資材あと'+fmtMoney(lp.materials*mult-S.academy.materials):''].filter(Boolean).join('・')+'</span>':''}</span>`:'';return `<button class="choice" ${dis?'disabled':''} onclick="chooseAction('${act.id}')"><b>${act.label}${dis?'（休暇中は不可）':''}</b>${costLine}<span class="actTip">${act.desc}${act.id==='craft_sale'?'<br>'+craftDemandText():''}<br>${choicePreviewHtml(act)}</span></button>`}).join('')}</div>`).join('')}
     </div>`;
   }else if(S.phase==='graduation'){
     const p=player();
