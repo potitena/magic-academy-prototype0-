@@ -10,7 +10,7 @@
 <header>
 <div>
 <h1>歴史を紡ぐ魔法学園 <span style="color:var(--accent)">Prototype 0</span></h1>
-<div class="sub">v1.91.0 バランス修正第4弾（桁と残存仕様）版／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
+<div class="sub">v1.92.0 経済基準9件実装版（研究売却等・授業料・畑・資材・季節イベント・花壇薬草・都市残高・繰入上限）／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div>
 </div>
 <div class="row" id="savebar"></div>
 </header>
@@ -155,6 +155,8 @@ MAJOR_COUNTRIES.forEach(c=>{if(S.storyProgress.main[c]===undefined)S.storyProgre
 ['卒業生サイド','他校交流','裏社会','遺跡・地下','壊世界'].forEach(k=>{if(S.storyProgress.sub[k]===undefined)S.storyProgress.sub[k]=0});
 if(!S.specialGraduateAchievements)S.specialGraduateAchievements={};
 if(S.cityBalance===undefined)S.cityBalance=0;
+if(!S.econ)S.econ={jobs:{},cityInfra:0,cityHistory:0,seasonApplications:0,cityDiplomacyTurn:-999};
+if(!S.econ.jobs)S.econ.jobs={};if(S.econ.cityInfra===undefined)S.econ.cityInfra=0;if(S.econ.cityHistory===undefined)S.econ.cityHistory=0;if(S.econ.seasonApplications===undefined)S.econ.seasonApplications=0;if(S.econ.cityDiplomacyTurn===undefined)S.econ.cityDiplomacyTurn=-999;
 if(!S._allianceSeen)S._allianceSeen=[];if(!S._tradeBoomSeen)S._tradeBoomSeen=[];
 if(S._postgradOffset===undefined)S._postgradOffset=0;
 if(!S._eventCooldown)S._eventCooldown={};
@@ -191,7 +193,7 @@ const histBase=((S.history||[]).length>=100?5:0)+((S.history||[]).length>=1000?5
 const histLate=(hs.causal>=1000?3:0)+(sp.monument?2:0)+(hs.success>=50?2:0)+(hs.failure>=50?1:0)+(chronicleComplete()?2:0);
 const rel=c=>(S.countryRelations||{})[c]||0;
 const country=(MAJOR_COUNTRIES.every(c=>rel(c)>=3)?10:0)+(COUNTRIES.every(c=>rel(c.name)>=3)?10:0);
-const facility=Math.min(5,Math.floor((S.facilities['本館']||0)/2))+Math.min(5,S.facilities['講堂']||0)+['歴史資料館','英雄の墓地・記念碑','決闘場','卒業生会館'].reduce((sum,k)=>sum+((S.facilities[k]||0)>0?2:0),0)+Math.min(4,['郵便局','孤児院','養老院','新聞社','放送局'].filter(k=>(S.facilities[k]||0)>0).length);
+const facility=Math.min(3,S.facilities['花壇']||0)+Math.min(5,Math.floor((S.facilities['本館']||0)/2))+Math.min(5,S.facilities['講堂']||0)+['歴史資料館','英雄の墓地・記念碑','決闘場','卒業生会館'].reduce((sum,k)=>sum+((S.facilities[k]||0)>0?2:0),0)+Math.min(4,['郵便局','孤児院','養老院','新聞社','放送局'].filter(k=>(S.facilities[k]||0)>0).length);
 const base=20,graduate=gradBase+special,history=histBase+histLate;
 const formula=base+graduate+history+country+facility;
 const eventDelta=clamp(S.reputationEventDelta||0,-35,20);
@@ -590,7 +592,7 @@ flags:[],flagSources:{},characters:students,
 teachers:DEPTS.map((d,i)=>({id:'tea_'+i,name:['ガルド先生','セレナ先生','ボルト先生','ウィラ先生'][i],department:d,note:'初期教員'})),
 relationships:{},history:[],evtSeq:0,currentEventId:null,lastResult:null,academyName:academyName||'星見学園',facilities:{},importedGraduates:[],pulledIds:[],
 careerChoices:null,postYears:0,log:[],historyCredit:0,departmentCredit:{},countryRelations:{},worldNews:[],countryState:{},playSeconds:0,startedAt:Date.now(),trophies:[],waterTaxPaid:true,reputationEventDelta:0,prosperity:{experiencedProsperity:false,experiencedDecline:false,score:0,state:'通常',lastFacilityTotal:0},weather:'晴れ',seasonWeatherSeen:{},storyProgress:{main:{},sub:{}},specialGraduateAchievements:{},historyStats:{success:0,failure:0,causal:0},examStage:1,nextExamTurn:48,repeatYears:0,_v112Migrated:true,coopRules:'担当分野は担当者、学園全体は投票、割れたらランダム・歴史。ホスト交代は季節の節目。',sevenConditions:'69条件を7人に割り当て済み',founderLegacy:pick(['創始者の放流品','北部森林勢力との縁','古い魔導具','歴史資料の束','希少な薬草園'])};
-COUNTRIES.forEach(c=>S.countryRelations[c.name]=(COUNTRY_META[c.name]||{rel:0}).rel);initV113State(true);ensureCountryStatus();
+COUNTRIES.forEach(c=>S.countryRelations[c.name]=(COUNTRY_META[c.name]||{rel:0}).rel);initV113State(true);S.cityBalance=0;S.econ={jobs:{},cityInfra:0,cityHistory:0,seasonApplications:0,cityDiplomacyTurn:-999};ensureCountryStatus();
 if(S.founderLegacy==='創始者の放流品')S.academy.research+=8;
 if(S.founderLegacy==='北部森林勢力との縁'){S.world.goblin+=5;S.world.elf+=5;S.world.beast+=5}
 if(S.founderLegacy==='古い魔導具')S.academy.defense+=8;
@@ -1800,6 +1802,64 @@ if(injured.length)extra+='\n負傷：'+injured.map(c=>c.name).join('・')+'（2�
 extra+='\n成長：'+notes.join('／')+'（成長ポイント100ptで能力+1）';
 return extra;
 }
+
+// v1.92.0 経済基準9件（実装判断の数値はここに集約）
+function econState(){if(!S.econ)S.econ={jobs:{},cityInfra:0,cityHistory:0,seasonApplications:0,cityDiplomacyTurn:-999};if(!S.econ.jobs)S.econ.jobs={};return S.econ}
+function jobDemand(id,recovery){const e=econState();const j=e.jobs[id]||{streak:0,lastTurn:-999};const gap=S.turn-(j.lastTurn===undefined?-999:j.lastTurn);let st=j.streak||0;
+if(gap>=recovery)st=0;else if(gap>=Math.ceil(recovery*0.75))st=Math.min(st,1);else if(gap>=Math.ceil(recovery*0.5))st=Math.min(st,2);else if(gap>=Math.ceil(recovery*0.25))st=Math.min(st,3);
+const pcts=[100,60,35,15,0];let next=null;for(const[t,s2]of[[Math.ceil(recovery*0.25),3],[Math.ceil(recovery*0.5),2],[Math.ceil(recovery*0.75),1],[recovery,0]]){if(s2<st&&gap<t){next={weeks:t-gap,pct:pcts[s2]};break}}
+return{streak:st,gap,mult:pcts[Math.min(st,4)]/100,next,recovery}}
+function jobDemandText(id,recovery){const d=jobDemand(id,recovery);return'現在の需要'+Math.round(d.mult*100)+'%（回復目安'+recovery+'週'+(d.next?'、あと約'+d.next.weeks+'週で'+d.next.pct+'%':'')+'）'}
+function jobGain(id,recovery,base,cap){const d=jobDemand(id,recovery);if(d.mult<=0)return{gain:0,mult:0,next:d.next};const e=econState();e.jobs[id]={streak:d.streak+1,lastTurn:S.turn};return{gain:Math.min(cap,Math.round(base*d.mult)),mult:d.mult,next:d.next}}
+function jobDemandNote(g){return g.mult<1?'連発で需要が'+Math.round(g.mult*100)+'%に下がっています。':''}
+function tuitionSeason(pe){const rep=S.academy.reputation||0;const premium=clamp((rep-45)/55,0,1);const facilityFactor=Math.min(1,totalFacilityLevels()/250);const gradFactor=Math.min(1,Math.log10(1+graduateCount())/3);
+const unit=0.15+1.35*premium*(0.4+0.6*facilityFactor)*(0.7+0.3*gradFactor);
+const named=currentStudents();const wealthy=named.filter(c=>(backgroundByName(c.background).pool||0)>0).length;const poor=named.filter(c=>(backgroundByName(c.background).pool||0)<0).length;
+const adj=named.length?clamp(1+(wealthy-poor)/named.length*0.25,0.75,1.15):1;const gross=pe.eff*unit*adj;const scholarship=named.length?gross*(poor/named.length)*0.5:0;
+const tuition=Math.max(0,Math.min(260,Math.round(gross-scholarship)));return{tuition,unit:Math.round(unit*100)/100,premium:Math.round(premium*100),adj:Math.round(adj*100)/100,scholarship:Math.round(scholarship),wealthy,poor}}
+function seasonEventSeason(pe){const names={'春':'入学・花祭り','夏':'学園祭','秋':'収穫祭','冬':'卒業・冬祭り'};const openLv=['温泉','劇場','競技場','博物館','美術館','音楽堂','決闘場','植物園','動物園','水族館','花壇'].reduce((a,n)=>a+facilityLevel(n),0);
+const gross=Math.min(120,Math.round(10+S.academy.reputation*0.5+scaleRank()*12+Math.min(openLv,30)*2+pe.eff*0.1));const cost=Math.round(gross*0.45+10);const net=Math.max(0,Math.min(70,gross-cost));
+return{name:names[season()]||'季節イベント',gross,cost,net,openLv}}
+function transferCap(){return[0,200,300,500,800,1200,2000][scaleRank()]||200}
+function transferRatio(){return 0.15}
+function cityProjectCost(kind){const e=econState();if(kind==='infra')return 300*(1+(e.cityInfra||0))+scaleRank()*100;if(kind==='history')return 400*(1+(e.cityHistory||0));if(kind==='diplomacy')return 250+scaleRank()*50;return 100}
+function cityProject(kind){ensureState();const e=econState();const rank=scaleRank();const cost=cityProjectCost(kind);
+const fail=m=>{alert(m);return};
+if(kind==='infra'){if(rank<1)return fail('学園都市以降で解放されます');if((e.cityInfra||0)>=10)return fail('都市インフラは最大段階です');if((S.cityBalance||0)<cost)return fail('都市残高が不足しています（必要'+cost+'／残高'+fmtMoney(S.cityBalance||0)+'）');
+S.cityBalance-=cost;e.cityInfra=(e.cityInfra||0)+1;S.academy.satisfaction=cappedAdd(S.academy.satisfaction,2,academyCap('satisfaction'),0);
+addHistory('都市インフラ投資（段階'+e.cityInfra+'）',['academy','world'],S._lastEventHistId?[S._lastEventHistId]:[],currentStudents().map(c=>c.id),null,'都市残高'+cost+'を使って住宅・道路・港湾などのインフラを整備しました。都市税収が増え、維持費も少し増えます。',{},[],['都市の人口と税収が伸びる']);}
+else if(kind==='diplomacy'){if(rank<2)return fail('学園領以降で解放されます');if(absTurn()-(e.cityDiplomacyTurn||-999)<48)return fail('外交・国家事業は1年に1回までです');if((S.cityBalance||0)<cost)return fail('都市残高が不足しています（必要'+cost+'／残高'+fmtMoney(S.cityBalance||0)+'）');
+const target=COUNTRIES.slice().sort((a,b)=>((S.countryRelations[a.name]||0)-(S.countryRelations[b.name]||0)))[0];S.cityBalance-=cost;e.cityDiplomacyTurn=absTurn();relDelta(target.name,1);S.world.trade=cappedAdd(S.world.trade,2,academyCap('trade'),0);
+addHistory('外交・国家事業：'+target.name+'への援助',['world','academy'],S._lastEventHistId?[S._lastEventHistId]:[],currentStudents().map(c=>c.id),null,'都市残高'+cost+'を使って'+target.name+'へ援助・復興支援を行い、関係が+1、交易水準が+2になりました。',{},[],[target.name+'との関係が深まる']);}
+else if(kind==='history'){if(rank<1)return fail('学園都市以降で解放されます');if((S.cityBalance||0)<cost)return fail('都市残高が不足しています（必要'+cost+'／残高'+fmtMoney(S.cityBalance||0)+'）');
+S.cityBalance-=cost;e.cityHistory=(e.cityHistory||0)+1;S.historyCredit=(S.historyCredit||0)+5;addReputationDelta(2);S.academy.satisfaction=cappedAdd(S.academy.satisfaction,2,academyCap('satisfaction'),0);
+addHistory('歴史・文明事業（段階'+e.cityHistory+'）',['academy','world'],S._lastEventHistId?[S._lastEventHistId]:[],currentStudents().map(c=>c.id),null,'都市残高'+cost+'を使って大図書館・博物館・遺跡保存・記念事業を進めました。世代を超えて残る記録になりました。',{},[],['学園史と因果に残る']);}
+else return;
+saveLocal();render()}
+function extraCityTransfer(){ensureState();const bal=S.cityBalance||0;const emergency=(S.world.threat||0)>=60||Object.values(S.countryState||{}).some(x=>x==='戦争'||x==='侵略'||x==='内戦');
+if(scaleRank()<1){alert('学園都市以降で解放されます');return}
+if(bal<100){alert('追加繰入には都市残高100以上が必要です（残高'+fmtMoney(bal)+'）');return}
+if(bal<500&&!emergency){alert('追加繰入は都市残高500以上、または魔物脅威度60以上・戦争などの緊急時のみ可能です');return}
+const amount=Math.min(100,bal,resourceRoom('funds'));if(amount<=0){alert('学園資金が上限のため繰り入れられません');return}
+S.cityBalance-=amount;S.academy.funds+=amount;S.academy.satisfaction=Math.max(0,S.academy.satisfaction-2);addReputationDelta(-1);
+addHistory('都市残高から追加繰入',['academy'],S._lastEventHistId?[S._lastEventHistId]:[],currentStudents().map(c=>c.id),null,'都市残高から学園へ資金'+amount+'を追加繰入しました。代償として生徒満足度-2、学園評価-1です。',{funds:amount},[],['都市住民の不満が残る']);
+saveLocal();render()}
+function coverCityDeficit(){ensureState();const bal=S.cityBalance||0;if(bal>=0){alert('都市残高は赤字ではありません');return}
+const amount=Math.min(S.academy.funds,-bal,300);if(amount<=0){alert('学園資金が不足しています');return}
+S.academy.funds-=amount;S.cityBalance+=amount;
+addHistory('都市会計の赤字補填',['academy'],S._lastEventHistId?[S._lastEventHistId]:[],currentStudents().map(c=>c.id),null,'学園資金'+amount+'で都市会計の赤字を補填しました。都市残高は'+fmtMoney(S.cityBalance)+'になりました。',{funds:-amount},[],['都市経営の立て直し']);
+saveLocal();render()}
+function cityProjectsHtml(){const e=econState();const bal=S.cityBalance||0;const rank=scaleRank();
+const btn=(label,onclick,disabled,note)=>`<button class="choice" ${disabled?'disabled':''} onclick="${onclick}"><b>${label}</b><span>${note}</span></button>`;
+const infraCost=cityProjectCost('infra'),dipCost=cityProjectCost('diplomacy'),histCost=cityProjectCost('history');
+return`<h3>都市残高の使い道（残高 ${fmtMoney(bal)}）</h3><p class="small">都市残高は学園資金とは別会計です。貯めるか、都市投資・外交・歴史事業・追加繰入に使うか選べます。赤字残高は学園資金で補填できます（1回最大300）。</p><div class="actionGrid">
+${btn('都市インフラ投資（段階'+(e.cityInfra||0)+'/10）','cityProject(\'infra\')',rank<1||bal<infraCost||(e.cityInfra||0)>=10,'必要 都市残高'+infraCost+'／効果 都市税収+15・都市維持費+5（季節）、満足度+2。学園都市以降')}
+${btn('外交・国家事業','cityProject(\'diplomacy\')',rank<2||bal<dipCost||absTurn()-(e.cityDiplomacyTurn||-999)<48,'必要 都市残高'+dipCost+'／効果 関係が最も低い国との関係+1、交易水準+2。学園領以降、1年に1回')}
+${btn('歴史・文明事業（段階'+(e.cityHistory||0)+'）','cityProject(\'history\')',rank<1||bal<histCost,'必要 都市残高'+histCost+'／効果 学園評価+2、満足度+2、歴史クレジット+5。学園都市以降')}
+${btn('都市残高から追加繰入100','extraCityTransfer()',rank<1||bal<100||(bal<500&&(S.world.threat||0)<60),'条件 残高500以上または緊急時／効果 学園資金+100（上限まで）、満足度-2、学園評価-1')}
+${btn('学園資金で赤字補填','coverCityDeficit()',bal>=0||S.academy.funds<=0,bal<0?'必要 学園資金'+Math.min(S.academy.funds,-bal,300)+'／効果 都市残高+'+Math.min(S.academy.funds,-bal,300):'都市残高は赤字ではありません')}
+</div>`}
+
 const ACTIONS=[
 {id:'study',label:'授業に集中する',desc:'全学部とも基礎2回→課題2回で科目を進める。同じ学部の生徒最大3人も成長ポイント+10pt。失敗しても次へ進めるが報酬は減る。',apply(){return doStudyAction()}},
 {id:'friend',label:'友人と過ごす',desc:'同級生との関係が深まり、二人とも魅力の成長ポイントが増える。卒業後にも残る。',previewExtra:['二人の成長ポイント'],
@@ -1844,8 +1904,11 @@ if(chance(successRate)){const gain=boss?250+Math.round(rng()*200):60+Math.round(
 if(boss)S.bossCooldownUntil=S.turn+8;
 return{text:`${pt.names}たちは${boss?'ボス級魔物':'中ボス級魔物'}を討伐し、依頼報酬を受け取りました（参加者の判定能力平均${pt.avg}）。${boss?'次のボス級が現れるまで8週ほどかかります。':''}`,changes:{funds:gain,reputation:boss?3:1},participants:pt.ids,success:true,merit:boss?5:3,meritLabel:boss?'ボス級魔物討伐':'魔物討伐'}}
 return{text:`${pt.names}たちは魔物討伐に失敗し、撤退しました（参加者の判定能力平均${pt.avg}）。`,changes:{satisfaction:-6,reputation:-1},participants:pt.ids,success:false}}},
-{id:'escort',label:'護衛任務依頼',desc:'同行者2〜3人と商隊や要人を護衛する（参加者の攻撃・防御・魅力の平均で判定。報酬の決まり方は従来どおり）。',
-apply(){const pt=formParty(['atk','def','cha']);const gain=Math.round(120+S.academy.reputation*2+rng()*150);const tier=pt.avg>=50?'危なげなく':pt.avg>=35?'無事に':'苦労しながらも';return{text:`${pt.names}たちは商隊の護衛を${tier}終え、報酬と信頼を得ました（参加者の判定能力平均${pt.avg}）。`,changes:{funds:gain,reputation:2},participants:pt.ids,success:true,meritLabel:'護衛任務達成'}}},
+{id:'escort',label:'護衛任務依頼',desc:'同行者2〜3人と商隊や要人を護衛する。危険度に応じた報酬（上限160）。連発で需要100→60→35→15→0%、回復目安6週。失敗すると報酬は3割で満足度が下がる。',
+apply(){const pt=formParty(['atk','def','cha']);const d=jobDemand('escort',6);if(d.mult<=0)return{text:`護衛の依頼が途絶えています（需要0%）。あと約${d.next?d.next.weeks:6}週で需要が回復します。`,changes:{},participants:pt.ids,success:false,noGrowth:true};
+const base=45+pt.avg*0.6+S.academy.reputation*0.5+(facilityLevel('騎士館')+facilityLevel('外交館'))*3+scaleRank()*8+rng()*35;const g=jobGain('escort',6,base,160);
+const ok=chance(clamp(0.7+pt.avg/300,0.7,0.95));const gain=ok?g.gain:Math.round(g.gain*0.3);
+return{text:`${pt.names}たちは商隊の護衛を${ok?'終え':'苦戦し、報酬は3割に減りました'}（参加者の判定能力平均${pt.avg}、需要${Math.round(g.mult*100)}%）。${jobDemandNote(g)}`,changes:{funds:gain,reputation:ok?2:0,satisfaction:ok?0:-3},participants:pt.ids,success:ok,meritLabel:'護衛任務達成'}}},
 {id:'facility_open',label:'施設の一般開放・大会開催',desc:'食料10を使って施設を開放し、入場料と観客収入に加え評判と満足度が上がる。対象施設Lv合計が収入に効く。連発すると観客が飽きて収入が減る（4週空けると回復）。',
 apply(){const p=player();const lv=['温泉','劇場','競技場','博物館','美術館','音楽堂','決闘場','植物園','動物園','水族館'].reduce((a,n)=>a+(facilityLevel(n)||0),0);
 if(S.eventLastTurn===undefined||S.turn-S.eventLastTurn>4)S.eventStreak=0;
@@ -1853,8 +1916,10 @@ const mult=[1,0.75,0.55,0.4][Math.min(S.eventStreak||0,3)];
 S.eventStreak=(S.eventStreak||0)+1;S.eventLastTurn=S.turn;
 const gain=Math.round(((lv>0?20:5)+Math.min(lv,30)*4+S.academy.reputation*0.4)*mult);
 return{text:`施設を一般開放し、大会も開催しました。観客収入が入りました。${mult<1?'連発で観客が飽き、収入は'+Math.round(mult*100)+'%になっています（4週空けると回復）。':''}`,changes:{funds:gain,satisfaction:4,reputation:2,food:-10},participants:[p.id]}}},
-{id:'research_sale',label:'研究成果の売却・特許',desc:'研究力と魔法知識が高いほど高額。売却後も研究力+2。',
-apply(){const p=player();const gain=Math.round(40+S.academy.research*3+(S.world.magic||0)*2+rng()*80);return{text:`研究成果を売却し、特許料を受け取りました。`,changes:{funds:gain,research:2},participants:[p.id]}}},
+{id:'research_sale',label:'研究成果の売却・特許',desc:'専門性に応じた高額報酬（上限220、製作販売の売値上限245を超えない）。研究所・規模・評判で伸びる。連発で需要100→60→35→15→0%、回復目安8週。売却後も研究力+2。',
+apply(){const p=player();const d=jobDemand('research_sale',8);if(d.mult<=0)return{text:`研究成果の買い手が途絶えています（需要0%）。あと約${d.next?d.next.weeks:8}週で需要が回復します。`,changes:{},participants:[p.id],success:false,noGrowth:true};
+const labLv=facilityLevel('魔法研究所')+facilityLevel('魔法研究所（本館）')+facilityLevel('図書館');const base=35+S.academy.research*0.9+(S.world.magic||0)*0.7+labLv*4+S.academy.reputation*0.4+scaleRank()*8+rng()*30;const g=jobGain('research_sale',8,base,220);
+return{text:`研究成果を売却し、特許料${g.gain}を受け取りました（需要${Math.round(g.mult*100)}%）。${jobDemandNote(g)}`,changes:{funds:g.gain,research:2},participants:[p.id]}}},
 {id:'craft_sale',label:'魔道具・薬の製作販売',desc:'施設ごとに作れる物・材料・売値が違う（売値上限245）。連発で売上100→70→45→30→0%。回復は8週空けて30%、12週で45%、24週で70%、1年（48週）で100%。材料不足時は作れる物に落ちる。',
 apply(){const p=player();
 const PRODUCTS=[['手作りの小物',null,0,8,0,34],['鉄の道具','鍛冶場',1,15,0,46],['鋼の武具','鍛冶場',4,30,0,92],['魔鉄の武具','鍛冶場',7,55,5,155],['龍鱗の武具','鍛冶場',10,90,10,235],['回復薬','錬金工房',1,6,8,44],['上級ポーション','錬金工房',4,14,16,86],['霊薬','錬金工房',7,26,30,148],['万能薬','錬金工房',10,45,50,230],['木工品','大工房',1,12,0,42],['家具','大工房',4,28,0,88],['魔導家具','大工房',7,50,6,150],['結界建築部材','大工房',10,85,10,225],['からくり細工','機械工房',1,16,0,48],['魔導機関','機械工房',4,34,4,96],['自律人形部品','機械工房',7,60,8,160],['魔導機核','機械工房',10,95,12,240],['装身具','宝石工房',1,14,0,46],['宝石細工','宝石工房',4,30,0,94],['魔宝石','宝石工房',7,55,5,158],['星辰宝石','宝石工房',10,90,10,245]].map(a=>({name:a[0],facility:a[1],lv:a[2],materials:a[3],food:a[4],price:a[5]}));
@@ -1870,10 +1935,28 @@ if(best.net<=0)return{text:`製作販売：需要が下がっていて（売上$
 S.craftStreak=(S.craftStreak||0)+1;S.craftLastTurn=S.turn;
 const pr=best.pr,changes={funds:best.price,materials:-pr.materials};if(pr.food)changes.food=-pr.food;
 return{text:`「${pr.name}」${pr.facility?'（'+pr.facility+'Lv'+(facilityLevel(pr.facility)||0)+'）':''}を製作して販売しました。材料：資材${pr.materials}${pr.food?'・食料'+pr.food:''}／売上${best.price}（需要${Math.round(mult*100)}%${mult<1?'、連発で低下中。回復は8週空けて30%、12週で45%、24週で70%、1年で100%':''}）／純利益${best.net}。`,changes,participants:[p.id]}}},
-{id:'dispatch',label:'教師・専門家派遣／授業公開',desc:'教師と同行者2〜3人の生徒で他国へ派遣・授業公開する（参加者の魅力・知力・技術の平均で判定。評判+1。報酬の決まり方は従来どおり）。',
-apply(){const pt=formParty(['cha','int','tech']);const teacher=pick(S.teachers);const gain=Math.round(60+S.academy.reputation*3+rng()*100);const tier=pt.avg>=50?'好評で':pt.avg>=35?'無事に':'苦労しながらも';return{text:`${teacher?teacher.name+'と':''}${pt.names}たちは教師派遣と授業公開を${tier}終え、受講料収入を得ました（参加者の判定能力平均${pt.avg}）。`,changes:{funds:gain,reputation:1},participants:pt.ids,success:true,meritLabel:'派遣・授業公開'}}},
-{id:'bounty',label:'賞金首捕獲・発掘権販売・土地貸し',desc:'同行者2〜3人と賞金首を捕獲し、発掘権販売・土地貸しも行う（参加者の攻撃・器用・魅力の平均で判定。遺跡研究棟Lvで収入増）。',
-apply(){const pt=formParty(['atk','dex','cha']);const gain=Math.round(80+rng()*220+(facilityLevel('遺跡研究棟')||0)*30);return{text:`${pt.names}たちは賞金首を捕獲し、発掘権と土地の貸し出しでも収入を得ました（参加者の判定能力平均${pt.avg}）。`,changes:{funds:gain},participants:pt.ids,success:true,meritLabel:'賞金首捕獲'}}},
+{id:'dispatch',label:'教師・専門家派遣／授業公開',desc:'教師と同行者2〜3人の生徒で他国へ派遣・授業公開する。報酬上限160、評判+1。連発で需要100→60→35→15→0%、回復目安6週。',
+apply(){const pt=formParty(['cha','int','tech']);const teacher=pick(S.teachers);const d=jobDemand('dispatch',6);if(d.mult<=0)return{text:`派遣の依頼が途絶えています（需要0%）。あと約${d.next?d.next.weeks:6}週で需要が回復します。`,changes:{},participants:pt.ids,success:false,noGrowth:true};
+const base=45+pt.avg*0.55+S.academy.reputation*0.6+Math.min(S.teachers.length,20)+facilityLevel('外交館')*3+scaleRank()*8+rng()*35;const g=jobGain('dispatch',6,base,160);
+const ok=chance(0.85);const gain=ok?g.gain:Math.round(g.gain*0.5);
+return{text:`${teacher?teacher.name+'と':''}${pt.names}たちは教師派遣と授業公開を${ok?'終え':'終えましたが評価は今ひとつで、報酬は半分でした'}（参加者の判定能力平均${pt.avg}、需要${Math.round(g.mult*100)}%）。${jobDemandNote(g)}`,changes:{funds:gain,reputation:ok?1:0},participants:pt.ids,success:ok,meritLabel:'派遣・授業公開'}}},
+{id:'bounty',label:'賞金首捕獲・発掘権販売・土地貸し',desc:'危険度に応じた報酬（上限190）。遺跡研究棟・規模・評判で伸びる。連発で需要100→60→35→15→0%、回復目安8週。失敗すると報酬なしで満足度が下がる。',
+apply(){const pt=formParty(['atk','dex','cha']);const d=jobDemand('bounty',8);if(d.mult<=0)return{text:`賞金首の情報が途絶えています（需要0%）。あと約${d.next?d.next.weeks:8}週で需要が回復します。`,changes:{},participants:pt.ids,success:false,noGrowth:true};
+const base=55+pt.avg*0.7+(facilityLevel('遺跡研究棟')||0)*6+S.academy.reputation*0.3+scaleRank()*8+rng()*45;const g=jobGain('bounty',8,base,190);
+const ok=chance(clamp(0.55+pt.avg/200-(S.world.threat||0)/500,0.45,0.9));
+if(!ok)return{text:`${pt.names}たちは賞金首を取り逃がしました（参加者の判定能力平均${pt.avg}、需要${Math.round(g.mult*100)}%）。`,changes:{satisfaction:-4},participants:pt.ids,success:false};
+return{text:`${pt.names}たちは賞金首を捕獲し、発掘権と土地の貸し出しでも収入${g.gain}を得ました（参加者の判定能力平均${pt.avg}、需要${Math.round(g.mult*100)}%）。${jobDemandNote(g)}`,changes:{funds:g.gain},participants:pt.ids,success:true,meritLabel:'賞金首捕獲'}}},
+{id:'crop_sale',label:'余剰作物の売却',desc:'農場・温室がある場合、備蓄30を残して食料を最大40売る（単価1.5、上限60）。連発で需要100→60→35→15→0%、回復目安4週。',
+apply(){const p=player();const lv=facilityLevel('農場')+facilityLevel('温室');if(lv<=0)return{text:'農場か温室がないため、売れる余剰作物がありません。',changes:{},participants:[p.id],success:false,noGrowth:true};
+const amount=Math.min(40,Math.max(0,S.academy.food-30));if(amount<=0)return{text:'備蓄30を残すと売れる余剰食料がありません（現在 食料'+S.academy.food+'）。',changes:{},participants:[p.id],success:false,noGrowth:true};
+const d=jobDemand('crop_sale',4);if(d.mult<=0)return{text:`作物の買い手が途絶えています（需要0%）。あと約${d.next?d.next.weeks:4}週で需要が回復します。`,changes:{},participants:[p.id],success:false,noGrowth:true};
+const g=jobGain('crop_sale',4,amount*1.5,60);return{text:`余剰作物として食料${amount}を売り、資金${g.gain}を得ました（需要${Math.round(g.mult*100)}%）。${jobDemandNote(g)}`,changes:{funds:g.gain,food:-amount},participants:[p.id]}}},
+{id:'herb_sale',label:'花・薬草の余剰売却',desc:'花壇・薬草園がある場合、錬金素材か料理素材5を使って花と薬草を売る（上限90）。連発で需要100→60→35→15→0%、回復目安4週。',
+apply(){const p=player();initV113State(false);const lv=facilityLevel('花壇')+facilityLevel('薬草園');if(lv<=0)return{text:'花壇か薬草園がないため、売れる花・薬草がありません。',changes:{},participants:[p.id],success:false,noGrowth:true};
+const inv=S.materialsInventory.normal;const mat=(inv['錬金素材']||0)>=5?'錬金素材':((inv['料理素材']||0)>=5?'料理素材':null);if(!mat)return{text:'売却には錬金素材か料理素材が5必要です（現在 錬金素材'+(inv['錬金素材']||0)+'・料理素材'+(inv['料理素材']||0)+'）。',changes:{},participants:[p.id],success:false,noGrowth:true};
+const d=jobDemand('herb_sale',4);if(d.mult<=0)return{text:`花・薬草の買い手が途絶えています（需要0%）。あと約${d.next?d.next.weeks:4}週で需要が回復します。`,changes:{},participants:[p.id],success:false,noGrowth:true};
+inv[mat]-=5;const g=jobGain('herb_sale',4,facilityLevel('花壇')*6+facilityLevel('薬草園')*8+S.academy.reputation*0.2+scaleRank()*4,90);
+return{text:`${mat}5を使って花と薬草の余剰を売り、資金${g.gain}を得ました（需要${Math.round(g.mult*100)}%）。${jobDemandNote(g)}`,changes:{funds:g.gain},participants:[p.id]}}},
 {id:'rest',label:'休む',desc:'満足度+5。負傷中なら回復が1週分進む。',
 apply(){const p=player();let note='';if(p.injuryWeeks>0){p.injuryWeeks--;note='負傷の回復も進みました（残り'+p.injuryWeeks+'週）。'}return{text:`${p.name}はゆっくり休み、英気を養いました。${note}`,changes:{satisfaction:5},participants:[p.id]}}}
 ];
@@ -1883,7 +1966,7 @@ const ACTION_CATEGORIES=[
 ['学習・日常',['study','friend','research','rest']],
 ['学園・領地',['help','exchange','facility_work','prep','expand_land','expand_land10','transfer_exam']],
 ['冒険・依頼',['explore','dungeon','subjugation','escort']],
-['資金稼ぎ',['earn_money','facility_open','research_sale','craft_sale','dispatch','bounty']]
+['資金稼ぎ',['earn_money','facility_open','research_sale','craft_sale','dispatch','bounty','crop_sale','herb_sale']]
 ];
 const CAREERS=['学園教師','冒険者','騎士／防衛隊','魔術研究者','鍛冶／工作職人','狩人／探索者','商人','農場経営者','王国官吏'];
 function careerWeights(c){
@@ -2469,13 +2552,13 @@ const FACILITIES=[
 {key:'採掘場',group:'工作学部',desc:'鉱石収入',unlock:'mine_developed',unlockText:'廃坑の開発'},
 {key:'宝石工房',group:'工作学部',desc:'高価な細工品、資金収入'},
 {key:'建築局',group:'工作学部',desc:'施設増設コスト軽減'},
-{key:'薬草園',group:'工作学部',desc:'薬の材料、食料補助'},
+{key:'薬草園',group:'工作学部',desc:'薬の材料を継続供給（錬金・料理素材、研究補助）。余剰売却と特殊品種は個人行動と季節精算'},
 {key:'爆薬庫',group:'工作学部',desc:'防衛・採掘の補助。季節の資材収入に算入（上限+50）'},
 {key:'狩猟小屋',group:'狩猟学部',desc:'狩猟学部の授業効果、食料収入'},
 {key:'獣舎',group:'狩猟学部',desc:'動物の飼育・調教'},
-{key:'農場',group:'狩猟学部',desc:'食料の安定供給'},
+{key:'農場',group:'狩猟学部',desc:'食料の安定供給（自給基本、余剰は個人行動で売却）'},
 {key:'漁場・養魚池',group:'狩猟学部',desc:'食料収入'},
-{key:'温室',group:'狩猟学部',desc:'薬草・作物の栽培'},
+{key:'温室',group:'狩猟学部',desc:'食料と特殊作物の栽培。季節・天候で収量が変わる'},
 {key:'見張り小屋（森林）',group:'狩猟学部',desc:'魔物の動向把握。季節ごとに魔物脅威度を下げる（上限-4）'},
 {key:'野営訓練場',group:'狩猟学部',desc:'遠征訓練。季節の資金収入（遠征）に算入（上限+60）'},
 {key:'解体場',group:'狩猟学部',desc:'獲物の加工、資材収入'},
@@ -2578,7 +2661,7 @@ function forestBonus(){return Math.floor((S.world?.forest||0)/20)}function farml
 function scaleRank(){return['学園','学園都市','学園領','学園州','学園国家','学園連邦','学園文明'].indexOf(academyScale())}
 function scaleLandBonus(){return[0,12,30,60,120,240,480][scaleRank()]||0}
 function effectiveLand(){return(S.land||12)+scaleLandBonus()}
-function applicationCount(){const war=Object.values(S.countryState||{}).filter(x=>x==='内戦'||x==='侵略').length;const ratio=clamp(0.3+S.academy.reputation*0.01+Math.min(0.3,(S.historyCredit||0)*0.005)-war*0.05,0.3,1.3);return Math.max(6,Math.round(studentCap()*ratio))}
+function applicationCount(){const war=Object.values(S.countryState||{}).filter(x=>x==='内戦'||x==='侵略').length;const ratio=clamp(0.3+S.academy.reputation*0.01+Math.min(0.3,(S.historyCredit||0)*0.005)-war*0.05,0.3,1.3);return Math.max(6,Math.round(studentCap()*ratio)+((S.econ&&S.econ.seasonApplications)||0))}
 function landUsed(){return totalFacilityLevels()}
 function academyCap(key){const F=S.facilities||{};const sum=ks=>ks.reduce((a,k)=>a+(F[k]||0),0);const pl=player();const bonus=pl?Math.floor(Math.max(0,effectiveStat(Math.max(...Object.values(pl.stats)))-100)/2):0;
 if(key==='reputation')return 100;
@@ -2987,7 +3070,7 @@ const ADJACENCY_COMBOS=[
 ['採掘場','鍛冶場','materials'],['機械工房','爆薬庫','defense'],['獣舎','農場','food'],
 ['漁場・養魚池','食堂','food'],['温室','薬草園','research'],['射撃場','見張り小屋（森林）','defense'],
 ['騎馬場','野営訓練場','defense'],['決闘場','体育館・運動場','satisfaction'],['講堂','図書館','research'],
-['卒業生会館','歴史資料館','reputation'],['古代遺跡研究棟','魔法研究所（本館）','magic'],['ゴブリン交易館','交易所','trade'],
+['卒業生会館','歴史資料館','reputation'],['古代遺跡研究棟','魔法研究所（本館）','magic'],['ゴブリン交易館','交易所','trade'],['花壇','礼拝堂','satisfaction'],['花壇','薬草園','research'],['花壇','学生寮','satisfaction'],
 ];
 const DEFENSE_FACILITIES=['防壁・見張り台','結界中枢','辺境防衛拠点'];
 function hexCoordsFor(land){const coords=[];for(let ring=1;coords.length<land;ring++){let q=ring,r=0;const dirs=[[0,-1],[-1,0],[-1,1],[0,1],[1,0],[1,-1]];for(const d of dirs)for(let i=0;i<ring;i++){coords.push([q,r]);q+=d[0];r+=d[1]}}coords.length=land;return coords}
@@ -3191,21 +3274,21 @@ const popEff=cityPopEff(pop);const countryPopEff=cityPopEff((S.territory.countri
 const popTax=Math.round(popEff*0.02);
 const tradeTax=Math.round((S.world.trade||0)*2);
 const CITY_TAX={'郵便局':8,'孤児院':4,'養老院':4,'港':16,'駅':12,'新聞社':10,'病院':6,'工場':18,'浄水場':6,'天文台':8,'飛行場':18,'放送局':12,'鉱山':20,'発電所':12};const facilityTax=cityFacilitiesBuilt().reduce((a,f)=>a+(S.facilities[f.key]||0)*(CITY_TAX[f.key]||10),0);const countryPop=(S.territory.countries||[]).length*200000;
-const tax=popTax+tradeTax+facilityTax;
+const econ=econState();const infraTax=(econ.cityInfra||0)*15;const tax=popTax+tradeTax+facilityTax+infraTax;
 const landUpkeep=Math.round(scaleLandBonus()*1.5);
 const popUpkeep=Math.round(popEff*0.01);
 let facilityUpkeepRaw=0;cityFacilitiesBuilt().forEach(f0=>{const lv=S.facilities[f0.key]||0;const f=facilityMeta(f0);facilityUpkeepRaw+=f.baseMaintenance*(1+(lv-1)*(lv-1)*0.05)*0.8});
 const facilityUpkeep=Math.round(facilityUpkeepRaw);
-const upkeep=landUpkeep+popUpkeep+facilityUpkeep;
+const infraUpkeep=(econ.cityInfra||0)*5+(econ.cityHistory||0)*2;const upkeep=landUpkeep+popUpkeep+facilityUpkeep+infraUpkeep;
 const surplus=tax-upkeep;
-const transferSurplus=surplus-Math.round(countryPopEff*0.01);const transfer=scaleRank()>=1&&transferSurplus>0?Math.min(200,Math.round(transferSurplus*0.1)):0;
-return{pop,popEff,countryPop,popTax,tradeTax,facilityTax,tax,landUpkeep,popUpkeep,facilityUpkeep,upkeep,surplus,transferSurplus,transfer,facilityLevels:cityFacilityLevels(),balance:S.cityBalance||0};
+const transferSurplus=surplus-Math.round(countryPopEff*0.01);const cap=transferCap();const priorBalance=S.cityBalance||0;const transferBase=Math.max(0,transferSurplus+Math.min(0,priorBalance));let transfer=scaleRank()>=1&&transferBase>0?Math.min(cap,Math.round(transferBase*transferRatio())):0;let transferFromBalance=0;if(scaleRank()>=1&&transfer<=0&&priorBalance>0){transferFromBalance=Math.min(cap,Math.floor(priorBalance*0.1));transfer=transferFromBalance}
+return{pop,popEff,countryPop,popTax,tradeTax,facilityTax,infraTax,tax,landUpkeep,popUpkeep,facilityUpkeep,infraUpkeep,upkeep,surplus,transferSurplus,transfer,transferFromBalance,cap,ratio:transferRatio(),facilityLevels:cityFacilityLevels(),balance:S.cityBalance||0};
 }
 function renderCity(){
 const c=cityAccounting();const r=scaleRank();
 const built=cityFacilitiesBuilt().map(f=>`${esc(f.key)} Lv${S.facilities[f.key]}`).join('／')||'まだありません';
 const locked=r<1?`<p class="small">学園都市（北部森林・商工区の段階1、または建物分の定員1000）になると解放されます。現在は${academyScale()}です。</p>`:'';
-return`<div class="card"><h2>${cityTabName()}</h2>${locked}<div class="fundsBar"><span><span class="fbLabel">${esc(cityTabName())}の会計（学園資金とは別会計）</span> <b>余剰：${fmtMoney(c.surplus)}</b></span><span>税収（季節）：${fmtMoney(c.tax)}</span><span>都市維持費（季節）：${fmtMoney(c.upkeep)}</span><span>学園への繰入見込み：${fmtMoney(c.transfer)}</span><span>都市会計残高：${fmtMoney(c.balance)}</span></div><p>${esc(academyScale())}の経営は学園とは別会計です。税収と都市維持費はこの会計の中で精算し、季節精算で余剰が出たときだけ、その1割（上限200）が学園へ入ります。赤字は学園資金に直接響きません。余剰の残りと赤字は都市会計残高に積み上がり、消えません（使い道は未設定です）。人口は20万人までそのまま、それ以上は対数換算で税・維持費に効きます（現在 税換算${fmtNum(c.popEff)}人分）。</p><p>人口（市民）：${c.pop.toLocaleString()}人<br>土地：${effectiveLand()}ヘクス（基本${S.land||12}＋規模ボーナス${scaleLandBonus()}）／使用 ${landUsed()}/${effectiveLand()*4}<br>税収（季節）：${c.tax}（人口分${c.popTax}＋交易分${c.tradeTax}＋都市施設分${c.facilityTax}）<br>都市維持費（季節）：${c.upkeep}（増えた土地分${c.landUpkeep}＋人口分${c.popUpkeep}＋都市施設維持費${c.facilityUpkeep}）<br>余剰：${c.surplus}<br>学園への繰入見込み：${c.transfer}<br>他国からの警戒（規模脅威）：+${scaleThreat()}（季節ごとに各国が${scaleRank()*4}%の確率で警戒し、関係が-1。規模が大きいほど強くなります）</p><p class="small">建設済みの都市施設（合計Lv${c.facilityLevels}）：${built}</p><p class="small">規模が上がると土地が増えるため、増えた土地に都市施設を建てて経営シミュレーションができます。都市施設の税収は施設ごとに単価が違います（4〜20/Lv・季節）。単価の低い施設は評判・上限・施設開放などの副効果を持ちます。国家領の人口分は現地自治会計に残り、学園への繰入原資には入りません。</p><div class="row"><button onclick="setFacilityTab('都市施設');setView('facilities')">施設タブで都市施設を建てる</button></div></div>`;
+return`<div class="card"><h2>${cityTabName()}</h2>${locked}<div class="fundsBar"><span><span class="fbLabel">${esc(cityTabName())}の会計（学園資金とは別会計）</span> <b>余剰：${fmtMoney(c.surplus)}</b></span><span>税収（季節）：${fmtMoney(c.tax)}</span><span>都市維持費（季節）：${fmtMoney(c.upkeep)}</span><span>学園への繰入見込み：${fmtMoney(c.transfer)}（上限${fmtMoney(c.cap)}／季節）</span><span>都市会計残高：${fmtMoney(c.balance)}</span></div><p>${esc(academyScale())}の経営は学園とは別会計です。税収と都市維持費はこの会計の中で精算し、季節精算で余剰が出たとき、その${Math.round(c.ratio*100)}%（規模ランク連動の上限${fmtMoney(c.cap)}／季節）が学園へ入ります。余剰が出ない季節でも、都市残高があれば残高の1割まで繰り入れます。赤字は学園資金に直接響きませんが、都市残高に積み上がります。残高は下の都市投資・外交・歴史事業・追加繰入に使えます。人口は20万人までそのまま、それ以上は対数換算で税・維持費に効きます（現在 税換算${fmtNum(c.popEff)}人分）。</p><p>人口（市民）：${c.pop.toLocaleString()}人<br>土地：${effectiveLand()}ヘクス（基本${S.land||12}＋規模ボーナス${scaleLandBonus()}）／使用 ${landUsed()}/${effectiveLand()*4}<br>税収（季節）：${c.tax}（人口分${c.popTax}＋交易分${c.tradeTax}＋都市施設分${c.facilityTax}＋インフラ分${c.infraTax}）<br>都市維持費（季節）：${c.upkeep}（増えた土地分${c.landUpkeep}＋人口分${c.popUpkeep}＋都市施設維持費${c.facilityUpkeep}＋インフラ・歴史事業分${c.infraUpkeep}）<br>余剰：${c.surplus}<br>学園への繰入見込み：${c.transfer}${c.transferFromBalance?'（都市残高から）':''}<br>他国からの警戒（規模脅威）：+${scaleThreat()}（季節ごとに各国が${scaleRank()*4}%の確率で警戒し、関係が-1。規模が大きいほど強くなります）</p><p class="small">建設済みの都市施設（合計Lv${c.facilityLevels}）：${built}</p><p class="small">規模が上がると土地が増えるため、増えた土地に都市施設を建てて経営シミュレーションができます。都市施設の税収は施設ごとに単価が違います（4〜20/Lv・季節）。単価の低い施設は評判・上限・施設開放などの副効果を持ちます。国家領の人口分は現地自治会計に残り、学園への繰入原資には入りません。</p>${r>=1?cityProjectsHtml():''}<div class="row"><button onclick="setFacilityTab('都市施設');setView('facilities')">施設タブで都市施設を建てる</button></div></div>`;
 }
 function maintenanceWarningHtml(){
 const m0=facilityMaintenance();const a=S.academy;const warns=[];
@@ -3295,7 +3378,7 @@ playHtml+=`<div class="card"><h2>個人行動：${esc(p.name)}（${p.department}
 ${(month()===1&&week()===1)?newYearReviewHtml():''}
 ${vacationInfo()?'<p class="small">'+vacationInfo().label+'中は授業を選べません。他の行動の上昇量が'+vacationInfo().mult+'倍になります。</p>':''}
 ${(month()===6&&week()===1)?'<p class="small">雨季・水脈増水の週です。学校の仕事を手伝う／交流する／周囲を探索する／施設整備をする／土地を拡張する、で別種イベントが起こります。</p>':''}
-${ACTION_CATEGORIES.map(([cat,ids])=>`<h3 class="actionCat">${cat}（${ids.length}件）</h3><div class="actionGrid">${ids.map(id=>ACTIONS.find(a=>a.id===id)).filter(Boolean).map(act=>{const aCost=actionCost(act);const aShort=shortageList(aCost);const dis=(vacationInfo()&&act.id==='study')||aShort.length>0;const lp=(act.id==='expand_land'||act.id==='expand_land10')?landPrice():null;const mult=act.id==='expand_land10'?10:1;const costLine=lp?`<span class="priceLine">必要 資金${fmtMoney(lp.funds*mult)}・資材${fmtMoney(lp.materials*mult)}（${lp.regionName}）／実行後 資金${fmtMoney(S.academy.funds-lp.funds*mult)}・資材${fmtMoney(S.academy.materials-lp.materials*mult)}${(S.academy.funds<lp.funds*mult||S.academy.materials<lp.materials*mult)?'<span class="shortage">／不足：'+[S.academy.funds<lp.funds*mult?'資金あと'+fmtMoney(lp.funds*mult-S.academy.funds):'',S.academy.materials<lp.materials*mult?'資材あと'+fmtMoney(lp.materials*mult-S.academy.materials):''].filter(Boolean).join('・')+'</span>':''}</span>`:'';return`<button class="choice" ${dis?'disabled':''} onclick="chooseAction('${act.id}')"><b>${act.label}${vacationInfo()&&act.id==='study'?'（休暇中は不可）':aShort.length?'（費用不足）':''}</b>${costLine||costLineHtml(aCost)}<span class="actTip">${act.desc}${act.id==='craft_sale'?'<br>'+craftDemandText():''}<br>${choicePreviewHtml(act)}</span></button>`}).join('')}</div>`).join('')}
+${ACTION_CATEGORIES.map(([cat,ids])=>`<h3 class="actionCat">${cat}（${ids.length}件）</h3><div class="actionGrid">${ids.map(id=>ACTIONS.find(a=>a.id===id)).filter(Boolean).map(act=>{const aCost=actionCost(act);const aShort=shortageList(aCost);const dis=(vacationInfo()&&act.id==='study')||aShort.length>0;const lp=(act.id==='expand_land'||act.id==='expand_land10')?landPrice():null;const mult=act.id==='expand_land10'?10:1;const costLine=lp?`<span class="priceLine">必要 資金${fmtMoney(lp.funds*mult)}・資材${fmtMoney(lp.materials*mult)}（${lp.regionName}）／実行後 資金${fmtMoney(S.academy.funds-lp.funds*mult)}・資材${fmtMoney(S.academy.materials-lp.materials*mult)}${(S.academy.funds<lp.funds*mult||S.academy.materials<lp.materials*mult)?'<span class="shortage">／不足：'+[S.academy.funds<lp.funds*mult?'資金あと'+fmtMoney(lp.funds*mult-S.academy.funds):'',S.academy.materials<lp.materials*mult?'資材あと'+fmtMoney(lp.materials*mult-S.academy.materials):''].filter(Boolean).join('・')+'</span>':''}</span>`:'';return`<button class="choice" ${dis?'disabled':''} onclick="chooseAction('${act.id}')"><b>${act.label}${vacationInfo()&&act.id==='study'?'（休暇中は不可）':aShort.length?'（費用不足）':''}</b>${costLine||costLineHtml(aCost)}<span class="actTip">${act.desc}${act.id==='craft_sale'?'<br>'+craftDemandText():act.id==='research_sale'?'<br>'+jobDemandText('research_sale',8):act.id==='bounty'?'<br>'+jobDemandText('bounty',8):act.id==='escort'?'<br>'+jobDemandText('escort',6):act.id==='dispatch'?'<br>'+jobDemandText('dispatch',6):act.id==='crop_sale'?'<br>'+jobDemandText('crop_sale',4):act.id==='herb_sale'?'<br>'+jobDemandText('herb_sale',4):''}<br>${choicePreviewHtml(act)}</span></button>`}).join('')}</div>`).join('')}
 </div>`;
 }else if(S.phase==='graduation'){
 const p=player();
@@ -4246,6 +4329,7 @@ return CURRICULUM_UNLOCKS.map(([name,cond])=>({name,cond,open:!!checks[name]}));
 }
 const FACILITY_ADDITIONS=[
 ['本館','共通','中央区画','学園運営・投票・国家使節・全体イベントの中心',2],
+['花壇','共通','生活区画','満足度・評判（評判に最大+3）。季節の花、余剰売却と特殊品種',1],
 ['調理実習室','工作学部','工作学部区画','料理授業・食料効率・満足度補正',2],
 ['木工所','工作学部','工作学部区画','木工授業・家具・防衛設備製作',2],
 ['罠工房','狩猟学部','狩猟学部区画','罠・防衛設備。季節の防衛力上昇に算入（上限+10）',2],
@@ -4588,14 +4672,24 @@ const builtKinds=FACILITIES.filter(f=>(F[f.key]||0)>0).length;const capBonus=Mat
 const add=(label,val,apply)=>{if(val>0){apply(val);notes.push(`${label} +${val}`)}};
 add('防衛力',Math.min(10+capBonus,Math.ceil(sum(['訓練場','防壁・見張り台','兵舎','結界中枢','辺境防衛拠点','武器庫','罠工房'])/2)),v=>S.academy.defense=cappedAdd(S.academy.defense,v,academyCap('defense'),0));
 add('魔法知識',Math.min(6+Math.floor(capBonus/2),Math.ceil(sum(['魔術塔','魔法研究所','魔法研究所（本館）','古代遺跡研究棟','時空研究室'])/3)),v=>S.world.magic=cappedAdd(S.world.magic,v,academyCap('magic'),0));
-add('資材',Math.min(50+capBonus*2,Math.round(sum(['大工房','鍛冶場','採掘場','解体場','木工所','機械工房','爆薬庫','発電所'])*0.8)),v=>{const got=addResource('materials',v);if(got<v)notes.push('資材上限'+resourceCap('materials')+'で'+(v-got)+'分は受け取れませんでした')});
-add('食料',Math.min(90+Math.round(effStudents*0.8),Math.round(sum(['狩猟小屋','農場','漁場・養魚池','温室','薬草園','魔物料理厨房'])*2*(1+effStudents/300))),v=>{const got=addResource('food',v);if(got<v)notes.push('食料上限'+resourceCap('food')+'で'+(v-got)+'分は受け取れませんでした')});
+add('資材',Math.min(60,Math.round(facilityMaintenance().materials*0.8+sum(['大工房','鍛冶場','採掘場','解体場','木工所','機械工房','爆薬庫','発電所'])*0.35)),v=>{const got=addResource('materials',v);if(got<v)notes.push('資材上限'+resourceCap('materials')+'で'+(v-got)+'分は受け取れませんでした')});
+add('食料',Math.min(90+Math.round(effStudents*0.8),Math.round(sum(['狩猟小屋','漁場・養魚池','魔物料理厨房'])*2*(1+effStudents/300))),v=>{const got=addResource('food',v);if(got<v)notes.push('食料上限'+resourceCap('food')+'で'+(v-got)+'分は受け取れませんでした')});
 add('研究力',Math.min(6+Math.floor(capBonus/2),Math.ceil(sum(['図書館','魔法研究所','古代遺跡研究棟','情報室'])/2)),v=>S.academy.research=cappedAdd(S.academy.research,v,academyCap('research'),0));
-add('満足度',Math.min(6+Math.floor(capBonus/2),Math.ceil(sum(['学生寮','学生寮（第2棟）','学生寮（第3棟）','学生寮（第4棟）','学生寮（第5棟）','食堂','礼拝堂','体育館・運動場','調理実習室','治癒院'])/2)),v=>S.academy.satisfaction=cappedAdd(S.academy.satisfaction,v,academyCap('satisfaction'),0));
+add('満足度',Math.min(8+Math.floor(capBonus/2),Math.ceil(sum(['学生寮','学生寮（第2棟）','学生寮（第3棟）','学生寮（第4棟）','学生寮（第5棟）','食堂','礼拝堂','体育館・運動場','調理実習室','治癒院','花壇'])/2)),v=>S.academy.satisfaction=cappedAdd(S.academy.satisfaction,v,academyCap('satisfaction'),0));
 add('資金',Math.min(60+capBonus*2,sum(['市場','宝石工房','ゴブリン交易館','港・交易路拠点','商会館','港湾施設','野営訓練場'])*2),v=>{const got=addResource('funds',v);if(got<v)notes.push('資金上限'+resourceCap('funds')+'で'+(v-got)+'分は受け取れませんでした')});
 add('交易水準',Math.min(6+Math.floor(capBonus/2),Math.ceil(sum(['港','飛行場'])/3)),v=>S.world.trade=cappedAdd(S.world.trade,v,academyCap('trade'),0));
 add('魔物脅威度低下',Math.min(4,Math.ceil(sum(['冒険者詰所','占星台','見張り小屋（森林）'])/4)),v=>S.world.threat=clamp(S.world.threat-v,0,100));
 NORMAL_MATERIALS.forEach((m,i)=>{const v=Math.min(5,sum(FACILITIES.filter(f=>(DEPT_MATERIALS[f.group]?.normal||[]).includes(m)).map(f=>f.key)));if(v>0)addMaterial(m,Math.ceil(v/3),false)});
+{const herb=F['薬草園']||0,flower=F['花壇']||0,green=F['温室']||0;
+if(herb>0){const a=addMaterial('錬金素材',Math.min(5,Math.ceil(herb/2)),false);const b=addMaterial('料理素材',Math.min(4,Math.ceil(herb/3)),false);notes.push('薬草園の素材供給 錬金素材+'+a+'・料理素材+'+b);
+if((F['医療棟']||0)+(F['錬金工房']||0)>0){const r=Math.min(3,Math.ceil(herb/4));S.academy.research=cappedAdd(S.academy.research,r,academyCap('research'),0);notes.push('薬草園の研究補助 研究力+'+r)}
+if(herb>=7&&season()==='春'){const got=addMaterial('精霊核',1,true);if(got)notes.push('薬草園の特殊品種 精霊核+'+got)}}
+if(flower>0&&season()==='春'){const a=addMaterial('料理素材',Math.min(3,Math.ceil(flower/3)),false);notes.push('花壇の春の花 料理素材+'+a)}
+if(green>=7&&season()==='秋'){const got=addMaterial('精霊核',1,true);if(got)notes.push('温室の特殊作物 精霊核+'+got)}
+const convLv=(F['錬金工房']||0)+(F['魔道具工房']||0)+(F['機械工房']||0);
+if(convLv>=5&&S.academy.materials>120&&S.academy.food>60){S.academy.materials-=30;S.academy.food-=10;const rareName={'春':'精霊核','夏':'属性結晶','秋':'ミスリル','冬':'遺物'}[season()];const got=addMaterial(rareName,1,true);notes.push('希少素材変換 資材-30・食料-10→'+rareName+'+'+got)}
+if(scaleRank()>=1){const supply=Math.min(30,scaleRank()*6+Math.round(cityFacilityLevels()*0.2));const cost=supply*2;if(supply>0&&(S.cityBalance||0)>=cost){S.cityBalance-=cost;const got=addResource('materials',supply);notes.push('都市・領地から資材供給 +'+got+'（都市残高-'+cost+'）')}else if(supply>0)notes.push('都市・領地の資材供給は都市残高不足で見送り（必要残高'+cost+'）')}}
+
 adj.combos.forEach(([a,b,type])=>{const label={food:'食料',magic:'魔法知識',defense:'防衛力',satisfaction:'満足度',funds:'資金',materials:'資材',research:'研究力',trade:'交易水準',reputation:'学園評価'}[type];
 const amt=Math.max(1,Math.round(((F[a]||0)+(F[b]||0))/4));
 if(type==='food'){const got=addResource('food',amt);notes.push(`隣接 ${a}＋${b} 食料+${got}`)}
@@ -4615,16 +4709,28 @@ const seasonAdj={'春':0,'夏':0,'秋':-2,'冬':4}[season()]||0;
 const foodReduction=Math.min(0.3,(facilityLevel('食堂')+facilityLevel('調理実習室'))*0.03);
 const foodUse=Math.max(0,Math.round((students*1.2+seasonAdj)*(1-foodReduction)*d.food));
 S.academy.food-=foodUse;notes.push(`食料 -${foodUse}（経済換算生徒${students}人＝名前付き${pe.named}人＋背景生徒${fmtNum(pe.bg)}人の対数換算${pe.bgEff}人分×1.2＋季節${seasonAdj}、食堂等軽減${Math.round(foodReduction*100)}%）`);
-const gradSupport=Math.min(60,Math.floor((graduates().length+pe.bgGradEff)/10));const friendly=COUNTRIES.filter(c=>((S.countryRelations||{})[c.name]||0)>=3).length;
-const seasonEvent=season()==='秋'?15:(season()==='冬'&&S.academy.satisfaction>=50?10:0);
-const facilityIncome=Math.round(academyFacilityLevels()*0.45);
-const income=Math.round((10+S.academy.reputation*0.3+students*1.5+gradSupport+friendly*3+seasonEvent+facilityIncome)*d.income);
-const incomeGot=addResource('funds',income);notes.push(`資金 +${incomeGot}${incomeGot<income?'（資金上限'+resourceCap('funds')+'で名目'+income+'のうち'+(income-incomeGot)+'分は受け取れませんでした）':''}（基礎10＋評判${Math.round(S.academy.reputation*0.3)}＋生徒分（授業料・寮費等）${Math.round(students*1.5)}＝経済換算${students}人×1.5＋卒業生支援${gradSupport}（上限60、背景卒業生換算${pe.bgGradEff}人分を含む）＋友好国${friendly*3}＋季節イベント${seasonEvent}＋施設収入${facilityIncome}）`);
+const tuitionInfo=tuitionSeason(pe);const friendly=COUNTRIES.filter(c=>((S.countryRelations||{})[c.name]||0)>=3).length;
+const seasonEventInfo=seasonEventSeason(pe);const seasonEvent=seasonEventInfo.net;
+const facilityIncome=Math.min(120,Math.round(academyFacilityLevels()*0.45));
+const incomeParts={base:10,reputation:Math.round(S.academy.reputation*0.2),tuition:tuitionInfo.tuition,friendly:friendly*2,seasonEvent,facilityIncome};const income=Math.round(Object.values(incomeParts).reduce((a,b)=>a+b,0)*d.income);
+const incomeGot=addResource('funds',income);notes.push(`資金 +${incomeGot}${incomeGot<income?'（資金上限'+resourceCap('funds')+'で名目'+income+'のうち'+(income-incomeGot)+'分は受け取れませんでした）':''}（基礎${incomeParts.base}＋評判${incomeParts.reputation}＋授業料${incomeParts.tuition}（基本は無料・低額、プレミアム度${tuitionInfo.premium}%、単価${tuitionInfo.unit}、出自調整×${tuitionInfo.adj}、奨学金-${tuitionInfo.scholarship}、上限260。卒業生寄付なし）＋友好国${incomeParts.friendly}＋季節イベント「${seasonEventInfo.name}」純利益${seasonEventInfo.net}（売上${seasonEventInfo.gross}-開催コスト${seasonEventInfo.cost}）＋施設収入${incomeParts.facilityIncome}${d.income!==1?'、難易度倍率×'+d.income:''}）`);
+{const e=econState();e.seasonApplications=Math.round(S.academy.reputation/10)+scaleRank()*2;S.academy.satisfaction=cappedAdd(S.academy.satisfaction,3,academyCap('satisfaction'),0);addReputationDelta(1);
+if(friendly>0)S.world.trade=cappedAdd(S.world.trade,1,academyCap('trade'),0);
+if(season()==='春'){const a=addMaterial('錬金素材',2,false);notes.push('季節イベント「'+seasonEventInfo.name+'」満足度+3・学園評価+1・錬金素材+'+a+'・入学希望者補正+'+e.seasonApplications)}
+else if(season()==='夏'){const got=addResource('materials',8);notes.push('季節イベント「'+seasonEventInfo.name+'」満足度+3・学園評価+1・資材+'+got+'・入学希望者補正+'+e.seasonApplications)}
+else if(season()==='秋'){const got=addResource('food',15+facilityLevel('農場')*2);notes.push('季節イベント「'+seasonEventInfo.name+'」満足度+3・学園評価+1・食料+'+got+'・入学希望者補正+'+e.seasonApplications)}
+else{const r=3;S.academy.research=cappedAdd(S.academy.research,r,academyCap('research'),0);notes.push('季節イベント「'+seasonEventInfo.name+'」満足度+3・学園評価+1・研究力+'+r+'・入学希望者補正+'+e.seasonApplications)}
+if(tuitionInfo.premium>=70&&S.academy.satisfaction<45){S.academy.satisfaction=Math.max(0,S.academy.satisfaction-2);notes.push('授業料プレミアムへの不満で満足度-2')}}
 if(hasFlag('goblin_trade_started')){const got=addResource('food',6);notes.push('食料 +'+got+'（ゴブリン交易）')}
-const fb=forestBonus();if(fb>0){const got=addResource('food',fb);notes.push(`食料 +${got}（森林採取）`)}const fl=farmlandLv();if(fl>0){const got=addResource('food',fl*2);notes.push(`食料 +${got}（農地）`)}const terrFood=Math.round(30*Math.log10(1+pe.terr/10000));if(terrFood>0){const got=addResource('food',terrFood);notes.push(`食料 +${got}（領地人口${fmtNum(pe.terr)}人からの供給）`)}
+const fb=forestBonus();if(fb>0){const got=addResource('food',fb);notes.push(`食料 +${got}（森林採取）`)}
+{const farmLv=facilityLevel('農場'),greenLv=facilityLevel('温室');const seasonFactor={'春':0.8,'夏':1.1,'秋':1.3,'冬':0.5}[season()]||1;const weatherFactor=['熱波','長雨','雪','寒波'].includes(S.weather)?0.8:['快晴','秋晴れ','晴れ'].includes(S.weather)?1.1:1;const laborFactor=Math.min(1.3,0.7+students/200);
+const cropYield=Math.round((farmLv*3+greenLv*2)*seasonFactor*weatherFactor*laborFactor);if(cropYield>0){const got=addResource('food',cropYield);notes.push(`食料 +${got}（畑・温室の自給：農場Lv${farmLv}・温室Lv${greenLv}、季節×${seasonFactor}・天候×${weatherFactor}・人手×${Math.round(laborFactor*100)/100}）`)}
+if(greenLv>0||facilityLevel('魔物料理厨房')>0){const a=addMaterial('料理素材',Math.min(5,Math.ceil((greenLv+facilityLevel('魔物料理厨房'))/3)),false);if(a)notes.push('特殊作物・料理材料 料理素材+'+a)}
+if(S.academy.food<0&&(farmLv+greenLv)>0){const emergency=Math.min(-S.academy.food,farmLv*4+greenLv*3+10);S.academy.food+=emergency;notes.push('緊急収穫で食料+'+emergency+'（食料0の詰み回避）')}}
+const terrFood=Math.round(30*Math.log10(1+pe.terr/10000));if(terrFood>0){const got=addResource('food',terrFood);notes.push(`食料 +${got}（領地人口${fmtNum(pe.terr)}人からの供給）`)}
 if(hasFlag('mine_developed')){const got=addResource('materials',6);notes.push('資材 +'+got+'（廃坑）')}
 const maint=facilityMaintenance();S.academy.funds-=maint.funds;S.academy.materials-=maint.materials;notes.push(`施設維持費 資金-${maint.funds} 資材-${maint.materials}`);const academyMaint=Math.round((20+students*0.5+(S.land||12)*1+academyFacilityLevels()*0.2)*d.maintenance);S.academy.funds-=academyMaint;notes.push(`学園維持費 資金-${academyMaint}（基礎20＋経済換算生徒${students}人×0.5＋土地${S.land||12}＋施設総Lv×0.2）`);
-if(scaleRank()>=1){const city=cityAccounting();let actualTransfer=0;if(city.transfer>0){actualTransfer=addResource('funds',city.transfer);notes.push(`${cityTabName()}の余剰から学園へ繰入 資金+${actualTransfer}（税収${city.tax}－都市維持費${city.upkeep}＝余剰${city.surplus}の1割、上限200${actualTransfer<city.transfer?'。資金上限で入らなかった'+(city.transfer-actualTransfer)+'は都市残高に残ります':''}）`)}else if(city.surplus<=0){notes.push(`${cityTabName()}は赤字${city.surplus}（税収${city.tax}－都市維持費${city.upkeep}）。別会計のため学園資金には響きません`)}
+if(scaleRank()>=1){const city=cityAccounting();let actualTransfer=0;if(city.transfer>0){actualTransfer=addResource('funds',city.transfer);notes.push(`${cityTabName()}から学園へ繰入 資金+${actualTransfer}（${city.transferFromBalance?'都市残高の1割':'余剰'+city.surplus+'の'+Math.round(city.ratio*100)+'%'}、上限${city.cap}／季節${actualTransfer<city.transfer?'。資金上限で入らなかった'+(city.transfer-actualTransfer)+'は都市残高に残ります':''}）`)}else if(city.surplus<=0){notes.push(`${cityTabName()}は赤字${city.surplus}（税収${city.tax}－都市維持費${city.upkeep}）。別会計のため学園資金には響きません`)}
 S.cityBalance=(S.cityBalance||0)+city.surplus-actualTransfer;notes.push(`${cityTabName()}会計残高 ${fmtMoney(S.cityBalance)}（余剰${city.surplus}－繰入${actualTransfer}を積み上げ）`);
 const warned=[];COUNTRIES.forEach(c=>{if(chance(scaleRank()*0.04)){S.countryRelations[c.name]=clamp((S.countryRelations[c.name]||0)-1,-5,5);warned.push(c.name)}});
 if(warned.length)notes.push(`他国からの警戒（規模脅威+${scaleThreat()}）：${warned.join('・')}との関係 -1`);}
@@ -4942,7 +5048,7 @@ ${combat?`<div class="small">戦闘計算（操作キャラ対標準敵）：HP�
 <div class="small">世界情勢の重み上位：${weights.map(x=>x.name+' '+x.score.toFixed(2)).join('／')}（基礎1＋評判×0.03＋関係×0.5＋卒業生活躍×0.4－距離×0.2、ソフトマックス／ロジスティック、確率2〜100%）</div></details></div>`;
 }
 render();
-window.__proto0={giftNeed,giftPreview,giftUsedThisWeek,warPeaceTerms,warCeasefireCost,warConquerCost,warHeldUpkeep,warUnrestDelta,academyCap,facilityTurnEffects,reputationBreakdown,academyWarPower,get state(){return S},ACTIONS,EVENTS,formParty,partyAvg,applyActionGrowth,allStudentsGrowth,examTotalWeeks,examPassLine,renderExam,tradeoffInfo,choiceCost,actionCost,eventChoiceStates,effectiveDelta,academyIndexValues,supportCountry,countryMeanReversion,processPendingBalance,useItem,shopHtml,peddlerHtml,merchantHtml,tradeHtml,debtHtml,fundsBarHtml,buyItem,updateDynPrices,setFacilityTab,ITEMS,saveJsonParts,normalSaveData,detailSaveData,compactLongRun,historyTotal,actionTotal,isNonEventWeek,vacationInfo,ensureCountryStatus,countryAvg,academyAboveMajorMax,weeklyCountryFluctuation,newYearReviewHtml,yearEndGraphHtml,applicationCount,studentCap,loadLocal,ensureState,render,checkTrophies,trophyNames,importSave,importCards,startExam,renderFacilities,renderDepartments,renderCharacterDetails,renderHistory,renderCausal,resolveTdRaid,facilityMaintenance,difficultySettings,combatDamage,hitRate,evasionRate,critRate,tdEnemyStrength,tdRaidDue,countryWeightScore,worldEventProbability,chooseWorldEvent,facilityUnlockStatus,facilityCost,seasonalSettlement,cityTabName,cityAccounting,renderCity,scaleThreat,scaleRank,academyScale,effectiveLand,scaleLandBonus,doStudyAction,chooseExamCandidate,recordAction,materialInventoryText,curriculumUnlocks,newGame,chooseEvent,chooseAction,endTurn,toAction,doGraduation,postgradYear,nextGeneration,eventById,buildFacility,pullGraduate,pullLimits,academyPullScore,pullRequirement,makeCard,graduateTitle,totalStats,ALL_SKILLS,FACILITIES,learnSkill,skillText,ADVANCED_DEPTS,SPECIAL_DEPTS,departmentStatus,pickCountry,COUNTRIES,STUDENT_NAME_CANDIDATES,ACADEMY_NAME_CANDIDATES};
+window.__proto0={econState,jobDemand,tuitionSeason,seasonEventSeason,transferCap,cityProject,extraCityTransfer,coverCityDeficit,giftNeed,giftPreview,giftUsedThisWeek,warPeaceTerms,warCeasefireCost,warConquerCost,warHeldUpkeep,warUnrestDelta,academyCap,facilityTurnEffects,reputationBreakdown,academyWarPower,get state(){return S},ACTIONS,EVENTS,formParty,partyAvg,applyActionGrowth,allStudentsGrowth,examTotalWeeks,examPassLine,renderExam,tradeoffInfo,choiceCost,actionCost,eventChoiceStates,effectiveDelta,academyIndexValues,supportCountry,countryMeanReversion,processPendingBalance,useItem,shopHtml,peddlerHtml,merchantHtml,tradeHtml,debtHtml,fundsBarHtml,buyItem,updateDynPrices,setFacilityTab,ITEMS,saveJsonParts,normalSaveData,detailSaveData,compactLongRun,historyTotal,actionTotal,isNonEventWeek,vacationInfo,ensureCountryStatus,countryAvg,academyAboveMajorMax,weeklyCountryFluctuation,newYearReviewHtml,yearEndGraphHtml,applicationCount,studentCap,loadLocal,ensureState,render,checkTrophies,trophyNames,importSave,importCards,startExam,renderFacilities,renderDepartments,renderCharacterDetails,renderHistory,renderCausal,resolveTdRaid,facilityMaintenance,difficultySettings,combatDamage,hitRate,evasionRate,critRate,tdEnemyStrength,tdRaidDue,countryWeightScore,worldEventProbability,chooseWorldEvent,facilityUnlockStatus,facilityCost,seasonalSettlement,cityTabName,cityAccounting,renderCity,scaleThreat,scaleRank,academyScale,effectiveLand,scaleLandBonus,doStudyAction,chooseExamCandidate,recordAction,materialInventoryText,curriculumUnlocks,newGame,chooseEvent,chooseAction,endTurn,toAction,doGraduation,postgradYear,nextGeneration,eventById,buildFacility,pullGraduate,pullLimits,academyPullScore,pullRequirement,makeCard,graduateTitle,totalStats,ALL_SKILLS,FACILITIES,learnSkill,skillText,ADVANCED_DEPTS,SPECIAL_DEPTS,departmentStatus,pickCountry,COUNTRIES,STUDENT_NAME_CANDIDATES,ACADEMY_NAME_CANDIDATES};
 </script>
 </body>
 </html>
