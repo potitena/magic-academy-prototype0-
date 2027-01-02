@@ -10,7 +10,7 @@
 <header>
 <div>
 <h1>歴史を紡ぐ魔法学園 <span style="color:var(--accent)">Prototype 0</span></h1>
-<div class="sub"><details class="verDetails"><summary><b class="verNum">v1.98.3 残り表示・保存修正版</b>（版表記・スクロール・ツールチップ・状態バー・見込み表示・保存失敗警告・スマホ表示・描画軽量化・行商人滞在期限）／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか　<span class="verMore">更新履歴を開く</span></summary><div class="verHistory">v1.98.2 TD無敗・大敗トロフィー両立調整版（避難は戦闘回避として無敗記録を壊さず占領の大敗累計にも数えないが、学園を明け渡す大敗として記録され大敗トロフィーの条件を満たす。無敗はTD防衛戦5勝かつ戦って負けたことがないこと。v1.98.1 世代途絶・占領頻度調整、成長・能力／経済・施設／戦闘・国家・試験の3分類調整。授業成長と前後非対称是正、HP・幸運の育成経路、師匠伝授・血統継承の実効化、能力上限の頭打ち、生徒収支の逆転是正、施設費用・維持費・収入上限・資源上限の桁合わせ、都市繰入の逆転是正、通常素材の消費先、通常借金の上限拡大、卒業後5年の精算、序盤LvMAX抑制、侵攻TA敗北許容の波数連動、TD防衛の勝敗帯、試験難易度順序、成功率上下限、国家介入費用、評判到達速度）／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div></details></div>
+<div class="sub"><details class="verDetails"><summary><b class="verNum">v1.99.1 段階2・戦闘決定反映版</b>（属性相性・戦闘被害難易度表・襲撃頻度難易度表（段階1含む））／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか　<span class="verMore">更新履歴を開く</span></summary><div class="verHistory">v1.99.1 段階2・戦闘決定反映版（2027-01-02本人決定をP0へ反映。記載範囲はPrototype 1以降で、P0反映根拠は全部組み合わせる選択。属性相性：火＞氷＞風＞土＞雷＞水＞火、光闇相互有利、有利2倍・不利0.45倍。戦闘被害：Easy重傷5%死亡0%3日／Normal10%・2%・7日／Hard20%・5%・14日をP0週換算、施設HP0でLv-2、防衛軽減上限30%、大敗で評判-25・資源半減。襲撃頻度：Normal脅威95以上月5回〜45以上月1回かつ年1回、Easy段階+10最大月3回、Hard段階-20最大月5回・45以上月2回を1か月4週換算）／v1.99.0 段階1・決定済み反映版（襲撃予告・転科先任意選択・研究所休止廃止・カリキュラム自由編成・試験個人別判定・国家固有イベント区別・1ヘクス1施設）／v1.98.3 残り表示・保存修正版（版表記・スクロール・ツールチップ・状態バー・見込み表示・保存失敗警告・スマホ表示・描画軽量化・行商人滞在期限）。v1.98.2 TD無敗・大敗トロフィー両立調整版（避難は戦闘回避として無敗記録を壊さず占領の大敗累計にも数えないが、学園を明け渡す大敗として記録され大敗トロフィーの条件を満たす。無敗はTD防衛戦5勝かつ戦って負けたことがないこと。v1.98.1 世代途絶・占領頻度調整、成長・能力／経済・施設／戦闘・国家・試験の3分類調整。授業成長と前後非対称是正、HP・幸運の育成経路、師匠伝授・血統継承の実効化、能力上限の頭打ち、生徒収支の逆転是正、施設費用・維持費・収入上限・資源上限の桁合わせ、都市繰入の逆転是正、通常素材の消費先、通常借金の上限拡大、卒業後5年の精算、序盤LvMAX抑制、侵攻TA敗北許容の波数連動、TD防衛の勝敗帯、試験難易度順序、成功率上下限、国家介入費用、評判到達速度）／検証テーマ：前の世代の結果を見て、次の世代で意思決定が変わるか</div></details></div>
 </div>
 <div class="row" id="savebar"></div>
 </header>
@@ -6190,8 +6190,8 @@ return S.world.threat>=72||(S.world.threat>=52&&S.turn%4===3&&freq>=0.7);
 function resolveTdRaid(choice){
 initV113State(false);S.td.raids++;S.td.lastRaidYear=year();
 const students=currentStudents();const enemy={stats:{vit:60,str:60,tech:50,mag:50,int:40,cha:30,hp:60,mp:40,atk:60,def:50,agi:50,dex:40,spi:50,luk:50}};
-const sample=students.slice(0,6).map(c=>combatDamage(c,enemy,{weapon:12,armor:10,skillLv:bestSkillLevel(['剣術','弓術','火魔法'],[c])}).damage).reduce((a,b)=>a+b,0);
-const defenseMitigation=clamp((facilityLevel('防壁・見張り台')*4+facilityLevel('辺境防衛拠点')*5+facilityLevel('結界中枢')*3+S.academy.defense*0.4)/100,0,0.75);
+const sample=students.slice(0,6).map(c=>combatDamage(c,enemy,{weapon:12,armor:10,skillLv:bestSkillLevel(['剣術','弓術','火魔法'],[c]),defenseElement:(typeof gap2EnemyElement==='function'?gap2EnemyElement():null),magic:!!(typeof gap2ElementOfCharacter==='function'&&gap2ElementOfCharacter(c))}).damage).reduce((a,b)=>a+b,0);
+const defenseMitigation=clamp((facilityLevel('防壁・見張り台')*4+facilityLevel('辺境防衛拠点')*5+facilityLevel('結界中枢')*3+S.academy.defense*0.4)/100,0,0.30); // v1.99.1 防衛軽減上限30%
 const enemyPower=62*tdEnemyStrength()*(choice==='goblin_help'?0.65:1);
 const basePower=sample+S.academy.defense*1.5+totalFacilityLevels()*0.5+Math.min(100,Math.floor(graduates().length/10))+(choice==='goblin_help'?60:0);
 const power=choice==='evacuate'?basePower*0.3:basePower;
@@ -6205,8 +6205,7 @@ if(win){S.td.wins++;const hero=pick(students);if(hero)hero.contributions.push('T
 return{text:`TD襲撃を退けました。敵強さ${Math.round(tdEnemyStrength()*100)}%、防衛軽減${Math.round(defenseMitigation*100)}%。${hero?hero.name+'の活躍が語り草になりました。':''}`,changes:{threat:-25,reputation:12,satisfaction:6,materials:-Math.round(10*dmg)},flags:['raid_repelled','td_win'],participants:students.map(c=>c.id),future:['学園の名声が高まる'],success:true}}
 if(choice==='evacuate'){S.td.evacuations=(S.td.evacuations||0)+1;S.td.evacBigLosses=(S.td.evacBigLosses||0)+1}
 else{S.td.losses++;if(bigLoss){S.td.bigLosses++;ensureStage2().occupation.tdBigLosses++;checkOccupationTriggers('td')}}
-const keys=Object.keys(S.facilities).filter(k=>S.facilities[k]>1);let facilityNote='';
-if(severe&&S.academy.defense<90&&keys.length){const k=pick(keys);S.facilities[k]--;facilityNote=` ${k}はLv${S.facilities[k]}へ低下しました。`}
+let facilityNote=''; // v1.99.1 施設被害は戦闘被害処理（大敗でLv-2）へ移行
 const hostile=COUNTRIES.find(c=>((S.countryRelations||{})[c.name]||0)<0);if(hostile)S.countryRelations[hostile.name]=clamp(S.countryRelations[hostile.name]-1,-5,5);
 if(choice==='evacuate')return{text:`避難して人は守れましたが、学園は荒らされ物資と評判を失いました（大敗として記録。戦闘回避のため無敗記録と占領の大敗累計には数えません）。敵強さ${Math.round(tdEnemyStrength()*100)}%、防衛軽減${Math.round(defenseMitigation*100)}%。${facilityNote}`,changes:{threat:-10,food:-Math.round(20*dmg),materials:-Math.round(25*dmg),funds:-Math.round(30*dmg),satisfaction:severe?-9:-6,reputation:severe?-15:-8},flags:['raid_damaged','td_evacuate_big_loss'],participants:students.map(c=>c.id),future:['復旧が急務になる'],success:false};
 return{text:`TD襲撃で${bigLoss?'大敗':'被害'}を受けました。敵強さ${Math.round(tdEnemyStrength()*100)}%、防衛軽減${Math.round(defenseMitigation*100)}%。施設被害・生徒負傷・資源損失・国家関係悪化が起こりました。${facilityNote}`,changes:{threat:-10,food:-Math.round(20*dmg),materials:-Math.round(25*dmg),funds:-Math.round(30*dmg),satisfaction:bigLoss?-12:-9,reputation:bigLoss?-15:-8},flags:['raid_damaged',bigLoss?'td_big_loss':'td_loss'],participants:students.map(c=>c.id),future:['復旧が急務になる'],success:false};
@@ -6738,6 +6737,829 @@ return`<div class="card"><details><summary style="cursor:pointer;font-weight:bol
 ${combat?`<div class="small">戦闘計算（操作キャラ対標準敵）：HP上限${combat.maxHp}／MP上限${combat.maxMp}／物理ダメージ${combat.damage}／命中${combat.hitRate}%／回避${combat.evasionRate}%／会心${combat.critRate}%（減算＋割合軽減）</div>`:''}
 <div class="small">世界情勢の重み上位：${weights.map(x=>x.name+' '+x.score.toFixed(2)).join('／')}（基礎1＋評判×0.03＋関係×0.5＋卒業生活躍×0.4－距離×0.2、ソフトマックス／ロジスティック、確率2〜100%）</div></details></div>`;
 }
+// ===== v1.99.0 段階1（A3/A7/A8/A5/A6/A9/A10）=====
+// 根拠: A3大規模4週前・小規模1週前、A5 2026-12-21決定、A8休止2年・廃止3年は決定。
+// 閾値・維持条件・換算・内訳は実装判断（implementation.md参照）。
+const GAP1_RULES={raidLargeThreat:72,raidSmallThreat:52,raidLargeLead:4,raidSmallLead:1,raidCancelThreat:35,
+ instituteFailSuspend:2,instituteFailAbolish:3,instituteYearWeeks:48};
+const _gapOrig={ensureState,transferTargetDept,transferPreviewText,doTransferExamAction,startExam,renderExam,chooseExamCandidate,doStudyAction,buildFacility,facilityUnlockStatus,facilityLevel,facilityMaintenance,facilityTurnEffects,renderDepartments,renderFacilities,renderHome,warnings,endTurn,tdRaidDue,resolveTdRaid,eventWeight,eventInteractionFactor,actionPreviewInfo,expelPlayer,departmentStatus,studentDetailText,academyVisualHtml};
+function gapAbsTurn(){return (S.generation-1)*10000+(S.turn||0)}
+function gapInstituteNames(){return SPECIAL_DEPTS.map(d=>d.name)}
+function gapInstituteFacility(name){return (INSTITUTE_SKILL_MAP[name]||[])[1]||null}
+function gapDefaultCurriculumPlan(){
+ const plan={};
+ DEPTS.forEach(d=>{plan[d]=(CURRICULUM[d]||[]).slice()});
+ // 全学部対応: 他学部科目も選択肢として保持（既定編成は自学部のみ）
+ return plan;
+}
+function gapAllSubjects(){
+ const out=[];
+ DEPTS.forEach(d=>{(CURRICULUM[d]||[]).forEach(s=>{if(!out.includes(s))out.push(s)})});
+ (CURRICULUM_UNLOCKS||[]).forEach(([n])=>{if(!out.includes(n))out.push(n)});
+ return out;
+}
+function gapSubjectDept(subject){
+ for(const d of DEPTS){if((CURRICULUM[d]||[]).includes(subject))return d}
+ if(/銃|大剣|双剣|棍棒|魔導剣|竜骨槍/.test(subject))return '戦士学部';
+ if(/召喚|精霊|血統|神託|魔法/.test(subject))return '魔術学部';
+ if(/鞭|鎌|投擲|爪|精霊弓/.test(subject))return '狩猟学部';
+ return '工作学部';
+}
+function gapSubjectStats(subject,fallbackDept){
+ const d=gapSubjectDept(subject)||fallbackDept;
+ return DEPT_LESSON_STATS[d]||DEPT_LESSON_STATS[fallbackDept]||['tech'];
+}
+function ensureGapState(){
+ if(!S)return null;
+ if(!S.gap||typeof S.gap!=='object')S.gap={};
+ const g=S.gap;
+ if(!g.raidWarning||typeof g.raidWarning!=='object')g.raidWarning=null;
+ if(!Array.isArray(g.raidHistory))g.raidHistory=[];
+ if(g.transferChoice===undefined)g.transferChoice=null;
+ if(!g.curriculumPlan||typeof g.curriculumPlan!=='object')g.curriculumPlan=gapDefaultCurriculumPlan();
+ DEPTS.forEach(d=>{
+   if(!Array.isArray(g.curriculumPlan[d])||!g.curriculumPlan[d].length)g.curriculumPlan[d]=(CURRICULUM[d]||[]).slice();
+   g.curriculumPlan[d]=g.curriculumPlan[d].filter(s=>typeof s==='string'&&s.length);
+   if(!g.curriculumPlan[d].length)g.curriculumPlan[d]=(CURRICULUM[d]||[]).slice();
+ });
+ if(!g.institutes||typeof g.institutes!=='object')g.institutes={};
+ const nowYear=Math.floor((S.turn||0)/48);
+ gapInstituteNames().forEach(name=>{
+   if(!g.institutes[name]||typeof g.institutes[name]!=='object'){
+     // 既存セーブは初期状態から数え直す（即時休止・廃止を防ぐ）
+     g.institutes[name]={status:'active',failYears:0,lastEvalYear:nowYear,startedYear:nowYear,suspendedYear:null,abolishedYear:null};
+   }
+   const st=g.institutes[name];
+   if(!['active','suspended','abolished'].includes(st.status))st.status='active';
+   if(!Number.isFinite(st.failYears))st.failYears=0;
+   if(!Number.isFinite(st.lastEvalYear))st.lastEvalYear=nowYear;
+ });
+ if(!g.countryEventStats||typeof g.countryEventStats!=='object')g.countryEventStats={major:0,graduate:0,other:0};
+ // 個人別試験: 欠損補完
+ (S.characters||[]).forEach(c=>{
+   if(c.repeatYears===undefined||c.repeatYears===null||!Number.isFinite(c.repeatYears)){
+     c.repeatYears=(c.isPlayer&&S.repeatYears)?S.repeatYears:0;
+   }
+   if(!c.examPersonal||typeof c.examPersonal!=='object')c.examPersonal={lastResult:null,lastScore:null,lastTurn:null,passes:0,fails:0};
+ });
+ if(S.repeatYears===undefined){const p=(S.characters||[]).find(c=>c.isPlayer);S.repeatYears=p?(p.repeatYears||0):0}
+ return g;
+}
+function gapInstituteStatus(name){ensureGapState();return S.gap.institutes[name]||{status:'active',failYears:0}}
+function gapInstituteActive(name){return gapInstituteStatus(name).status==='active'}
+function gapFacilityInstitute(key){
+ const f=FACILITIES.find(x=>x.key===key);
+ if(f&&gapInstituteNames().includes(f.group))return f.group;
+ for(const name of gapInstituteNames()){if(gapInstituteFacility(name)===key)return name}
+ return null;
+}
+function gapFacilitySuspended(key){
+ const inst=gapFacilityInstitute(key);
+ return !!(inst&&gapInstituteStatus(inst).status!=='active');
+}
+// 研究所維持条件（実装判断）: 対応施設Lv>=1 かつ (研究力>=30 または 歴史クレジット>=8 または 学科クレジット>0 または 評判>=40)
+// 施設未建設の研究所は評価対象外（未開設を未達に数えない）
+function gapInstituteMaintained(name){
+ const fac=gapInstituteFacility(name);
+ const lv=fac?_gapOrig.facilityLevel(fac):0;
+ if(lv<1)return {built:false,ok:true,lv,reason:'対応施設未建設のため評価対象外'};
+ const credit=(S.departmentCredit&&S.departmentCredit[name])||0;
+ const ok=(S.academy.research>=30)||((S.historyCredit||0)>=8)||credit>0||(S.academy.reputation>=40);
+ return {built:true,ok,lv,reason:ok?'維持条件達成（研究力'+S.academy.research+'／歴史クレジット'+(S.historyCredit||0)+'／学科クレジット'+credit+'／評判'+S.academy.reputation+'）':'維持条件未達（研究力30未満・歴史クレジット8未満・学科クレジット0・評判40未満）'};
+}
+function gapEvaluateInstitutes(forceYear){
+ ensureGapState();
+ const curYear=(forceYear!==undefined?forceYear:Math.floor((S.turn||0)/48));
+ const notes=[];
+ gapInstituteNames().forEach(name=>{
+   const st=S.gap.institutes[name];
+   if(st.lastEvalYear>=curYear&&forceYear===undefined)return;
+   // 1年ごとに評価（複数年進んだ場合も年ごとに数えるが、旧セーブ初回は lastEvalYear=現在年で即時評価しない）
+   let y=st.lastEvalYear;
+   while(y<curYear){
+     y++;
+     if(st.status==='abolished'){st.lastEvalYear=y;continue}
+     const m=gapInstituteMaintained(name);
+     if(!m.built){st.failYears=0;if(st.status==='suspended'){st.status='active';st.suspendedYear=null}st.lastEvalYear=y;continue}
+     if(m.ok){
+       const was=st.status;
+       st.failYears=0;
+       if(st.status==='suspended'){st.status='active';st.suspendedYear=null;notes.push(name+'は維持条件を満たし休止から復帰しました')}
+       st.lastEvalYear=y;
+     }else{
+       st.failYears=(st.failYears||0)+1;
+       if(st.failYears>=GAP1_RULES.instituteFailAbolish&&st.status!=='abolished'){
+         st.status='abolished';st.abolishedYear=y;
+         notes.push(name+'は維持条件3年連続未達のため廃止されました（対応施設の効果停止。施設自体は残り、再開はできません）');
+       }else if(st.failYears>=GAP1_RULES.instituteFailSuspend&&st.status==='active'){
+         st.status='suspended';st.suspendedYear=y;
+         notes.push(name+'は維持条件2年連続未達のため休止しました（効果停止。次年度に維持条件を満たせば復帰）');
+       }else{
+         notes.push(name+'は維持条件未達（'+st.failYears+'年連続。2年で休止、3年で廃止）');
+       }
+       st.lastEvalYear=y;
+     }
+   }
+ });
+ return notes;
+}
+function gapHexInfo(){
+ const land=effectiveLand();
+ const built=FACILITIES.filter(f=>(S.facilities[f.key]||0)>0&&f.key!=='本館');
+ const kinds=built.length;
+ // 本館は中央固定で土地ヘクス外。1ヘクス1施設: 新規種類は空きヘクスが必要、既存施設の増設(Lv上げ)は新規ヘクス不要
+ return {land,kinds,free:Math.max(0,land-kinds),over:Math.max(0,kinds-land)};
+}
+function gapCanBuildHex(key){
+ const lv=_gapOrig.facilityLevel(key);
+ if(key==='本館'||lv>0)return {ok:true,reason:lv>0?'既存施設の増設のため新規ヘクス不要':'本館は中央固定'};
+ const info=gapHexInfo();
+ if(info.kinds>=info.land)return {ok:false,reason:'1ヘクス1施設の上限到達：施設種類'+info.kinds+'／土地'+info.land+'ヘクス（空き0）。土地を拡張するか、既存施設の増設を選んでください。既存施設は維持されます',info};
+ return {ok:true,reason:'空きヘクス'+info.free+'（施設種類'+info.kinds+'／土地'+info.land+'）',info};
+}
+// --- A3 襲撃予告 ---
+function gapRaidWarningUpdate(){
+ ensureGapState();
+ const g=S.gap;const threat=S.world.threat||0;const turn=S.turn||0;
+ if(S.gameOver||turn<2)return null;
+ // 既存の年1回上限（段階1では維持）と矛盾しないよう、今年襲撃済みなら予告しない
+ initV113State(false);
+ if(S.td&&S.td.lastRaidYear===year()){g.raidWarning=null;return null}
+ if(g.raidWarning){
+   const w=g.raidWarning;
+   if(turn>=w.dueTurn)return w; // 到来（tdRaidDueが真になる）
+   if(threat<GAP1_RULES.raidCancelThreat){
+     g.raidHistory.push({turn,kind:w.kind,event:'cancelled',threat});
+     g.raidWarning=null;
+     return null;
+   }
+   // 脅威度上昇で大規模へ格上げ（到来週は早めない）
+   if(w.kind==='small'&&threat>=GAP1_RULES.raidLargeThreat){w.kind='large';w.upgraded=true}
+   return w;
+ }
+ if(threat>=GAP1_RULES.raidLargeThreat){
+   g.raidWarning={kind:'large',announcedTurn:turn,dueTurn:turn+GAP1_RULES.raidLargeLead,threatAtAnnounce:threat};
+ }else if(threat>=GAP1_RULES.raidSmallThreat){
+   g.raidWarning={kind:'small',announcedTurn:turn,dueTurn:turn+GAP1_RULES.raidSmallLead,threatAtAnnounce:threat};
+ }
+ return g.raidWarning;
+}
+function gapRaidWarningText(){
+ const w=S&&S.gap&&S.gap.raidWarning;
+ if(!w)return '';
+ const left=Math.max(0,w.dueTurn-(S.turn||0));
+ const label=w.kind==='large'?'大規模襲撃':'小規模襲撃';
+ return left<=0?label+'が到来しています（予告どおり）':label+'の予告：あと'+left+'週で襲撃が来ます（脅威度'+Math.round(S.world.threat)+'、予告時'+Math.round(w.threatAtAnnounce)+'。脅威度'+GAP1_RULES.raidCancelThreat+'未満まで下げると予告は取り消されます）';
+}
+tdRaidDue=function(){
+ if(!S||S.turn<2)return false;initV113State(false);ensureGapState();
+ if(S.td.lastRaidYear===year())return false;
+ const w=gapRaidWarningUpdate();
+ if(w&&S.turn>=w.dueTurn)return true;
+ // 予告なしで旧条件を満たした場合も、まず予告を出してから到来させる（即襲撃しない）
+ // ただし脅威度が極端に高い旧セーブ等では予告経由で数週後に来る
+ return false;
+};
+// --- A7 転科先任意選択（基礎学部間も含める: 解放済み上位学部＋基礎4学部。判断を明記） ---
+function gapTransferOptions(){
+ const p=player();
+ const adv=ADVANCED_DEPTS.filter(d=>departmentStatus(d,true).open).map(d=>({name:d.name,kind:'advanced',from:d.from,skill:d.skill}));
+ const base=DEPTS.filter(d=>!p||d!==p.department).map(d=>({name:d,kind:'base',from:d,skill:null}));
+ // 現在が上位学部の場合は基礎学部へ戻る選択も含める。同一学部は除外
+ return [...adv,...base].filter(o=>!p||o.name!==p.department);
+}
+transferTargetDept=function(){
+ ensureGapState();
+ const p=player();const options=gapTransferOptions();
+ const open=ADVANCED_DEPTS.filter(d=>departmentStatus(d,true).open);
+ let target=null;
+ const chosen=S.gap.transferChoice;
+ if(chosen)target=options.find(o=>o.name===chosen)||null;
+ if(!target)target=options.find(o=>o.kind==='advanced'&&p&&o.from===p.department)||options.find(o=>o.kind==='advanced')||options[0]||null;
+ return{open,target,options,cooldownLeft:(()=>{const last=S._lastTransferExam;return(last&&last.gen===S.generation)?Math.max(0,12-(S.turn-last.turn)):0})()};
+};
+function setTransferChoice(name){
+ ensureGapState();
+ const opts=gapTransferOptions();
+ if(!opts.some(o=>o.name===name)){alert('その転科先は選べません（解放済み上位学部または基礎学部のうち、現在の所属以外）');return}
+ S.gap.transferChoice=name;saveLocal();render();
+}
+transferPreviewText=function(){
+ const t=transferTargetDept();
+ if(!t.options.length)return'転科先：選べる学部がありません。条件未達なら週は消費しません';
+ return'転科先（任意選択）：'+(t.target?t.target.name:'未選択')+'（合格時の所属）／選べる範囲：解放済み上位学部（'+(t.open.map(d=>d.name).join('、')||'なし')+'）と基礎学部間（'+DEPTS.join('、')+'のうち現在以外）。基礎学部間も含めるのは実装判断です'
+ +(t.cooldownLeft?'／再受験まであと'+t.cooldownLeft+'週（週は消費しません）':'');
+};
+doTransferExamAction=function(){
+ ensureGapState();
+ const p=player();const t=transferTargetDept();
+ if(!t.options.length||!t.target)return{text:`${p.name}は転科試験を受けようとしましたが、選べる転科先がありません。週は消費していません。`,changes:{},participants:[p.id],success:false,noWeek:true,noGrowth:true,dept:p.department,subject:'転科試験'};
+ const last=S._lastTransferExam;if(last&&last.gen===S.generation&&S.turn-last.turn<12)return{text:'転科試験は12週に1回までです（あと'+(12-(S.turn-last.turn))+'週。週は消費していません）。',changes:{},participants:[p.id],success:false,noWeek:true,noGrowth:true,dept:p.department,subject:'転科試験'};
+ S._lastTransferExam={gen:S.generation,turn:S.turn};
+ S.gap.transferChoice=t.target.name;
+ return{text:`${p.name}は転科試験を受けます。${transferPreviewText()}。合格すると所属が変わります。`,changes:{},participants:[p.id],success:true,openExam:true,noGrowth:true,dept:p.department,subject:'転科試験'};
+};
+// startExam: 転科先を選択値に固定
+startExam=function(type,retake){
+ const ex=_gapOrig.startExam(type,retake);
+ if(ex&&type==='transfer'){ensureGapState();const t=transferTargetDept();ex.targetDept=(t.target&&t.target.name)||ex.targetDept;S.gap.transferChoice=ex.targetDept}
+ return ex;
+};
+// --- A5 カリキュラム自由編成 ---
+function gapCurriculumFor(dept){
+ ensureGapState();
+ const base=baseDepartment(dept);
+ const plan=S.gap.curriculumPlan[base];
+ return (plan&&plan.length)?plan.slice():(CURRICULUM[base]||['基礎']).slice();
+}
+function setCurriculumSubject(dept,index,subject){
+ ensureGapState();
+ if(!DEPTS.includes(dept))return;
+ const all=gapAllSubjects();
+ if(!all.includes(subject)){alert('その科目は選べません');return}
+ const plan=S.gap.curriculumPlan[dept].slice();
+ if(index<0||index>=plan.length)return;
+ plan[index]=subject;
+ S.gap.curriculumPlan[dept]=plan;
+ saveLocal();render();
+}
+function addCurriculumSubject(dept,subject){
+ ensureGapState();if(!DEPTS.includes(dept))return;
+ if(!gapAllSubjects().includes(subject))return;
+ S.gap.curriculumPlan[dept].push(subject);saveLocal();render();
+}
+function removeCurriculumSubject(dept,index){
+ ensureGapState();if(!DEPTS.includes(dept))return;
+ const plan=S.gap.curriculumPlan[dept];
+ if(plan.length<=1){alert('編成は最低1科目必要です');return}
+ plan.splice(index,1);saveLocal();render();
+}
+function resetCurriculumPlan(dept){
+ ensureGapState();if(!DEPTS.includes(dept))return;
+ S.gap.curriculumPlan[dept]=(CURRICULUM[dept]||[]).slice();saveLocal();render();
+}
+doStudyAction=function(){
+ ensureGapState();
+ const p=player();initV113State(false);
+ const baseDept=baseDepartment(p.department);
+ const subjects=gapCurriculumFor(p.department);
+ const idx=(S.lessonProgress[p.id]||0)%subjects.length;const subject=subjects[idx];S.lessonProgress[p.id]=idx+1;
+ const subjectDept=gapSubjectDept(subject);
+ const stepLabels={'戦士学部':['訓練','実践'],'魔術学部':['座学','実践'],'狩猟学部':['座学','実践'],'工作学部':['製作','実習']}[subjectDept]||['基礎','実践'];
+ const steps=[[stepLabels[0],false],[stepLabels[1],false],['課題1',true],['課題2',true]];
+ const stats=gapSubjectStats(subject,baseDept);
+ let successes=0,judged=0;const lines=[];let growthNotes=[];
+ const currBonus=Math.min(5,curriculumUnlocks().filter(x=>x.open).length);
+ steps.forEach(([label,isTask],i)=>{
+   const stat=stats[i%stats.length];let success=true;
+   if(isTask){judged++;const prob=clamp(0.45+p.stats[stat]*0.004+deptFacilityLevels(p.department)*0.01+(p.talent===stat?0.05:0),0.1,0.95);success=chance(prob);if(success)successes++}
+   const pts=(isTask?(success?STAGE6_RULES.lessonTaskWin:STAGE6_RULES.lessonTaskLose):STAGE6_RULES.lessonFront)+currBonus;
+   growthNotes.push(growthNote(p,stat,pts,true));
+   lines.push(label+(isTask?(success?'成功':'失敗'):'完了'));
+   if(isTask){p.lessonStats[success?'success':'failure']++;p.lessonStats.bySubject[subject]=p.lessonStats.bySubject[subject]||{success:0,failure:0};p.lessonStats.bySubject[subject][success?'success':'failure']++;
+   if(success)S.actionCounters.lessonSuccess++;else S.actionCounters.lessonFailure++;
+   if(subjectDept==='魔術学部'&&success&&p.isPlayer)S.actionCounters.magicLessonSuccessTotal++;}
+ });
+ const allSuccess=successes===judged;const rewardRate=judged?0.4+0.6*(successes/judged):1;
+ const skillPool=lessonSkillPool(p,subjectDept,idx);const skillName=skillPool.length?pick(skillPool):null;let skillNote='';
+ if(skillName&&chance(0.35+0.3*(successes/Math.max(1,judged))))skillNote=learnSkill(p,skillName,allSuccess?2:1)||'';
+ const mats=DEPT_MATERIALS[subjectDept];if(mats)addMaterial(mats.normal[0],allSuccess?2:1,false);
+ growthNotes.push(growthNote(p,'hp',STAGE6_RULES.lessonHpLuk,true));growthNotes.push(growthNote(p,'luk',STAGE6_RULES.lessonHpLuk,true));
+ const changes={satisfaction:allSuccess?1:0};if(subjectDept==='工作学部')changes.materials=Math.round(4*rewardRate);
+ return{text:`${p.name}は${p.department}「${subject}」（自由編成・${subjectDept}科目）を進めました。${lines.join('→')}。科目は完了扱いです。${allSuccess?'成功報酬を受け取りました。':'失敗分だけ報酬が減りましたが、次へ進めます。'} 成長：${growthNotes.join('／')}（成長ポイント100ptで能力+1）。${skillNote?' '+skillNote:''}`,changes,participants:[p.id],success:allSuccess,dept:p.department,subject,target:subject};
+};
+// actionPreview study を編成に合わせる（簡易上書き: 元を呼んで study のみ差し替え）
+actionPreviewInfo=function(id){
+ if(id==='study'&&S&&player()){
+   ensureGapState();const p=player();const baseDept=baseDepartment(p.department);
+   const subjects=gapCurriculumFor(p.department);const idx=(S.lessonProgress[p.id]||0)%subjects.length;
+   const subject=subjects[idx];const stats=gapSubjectStats(subject,baseDept);
+   const probs=[2,3].map(i=>{const stat=stats[i%stats.length];return{stat,prob:clamp(0.45+p.stats[stat]*0.004+deptFacilityLevels(p.department)*0.01+(p.talent===stat?0.05:0),0.1,0.95)}});
+   const both=probs[0].prob*probs[1].prob;
+   return{id,text:'次科目「'+subject+'」（自由編成）／課題成功率 '+probs.map(x=>STAT_NAMES[x.stat]+p.stats[x.stat]+'で'+pctText(x.prob)).join('・')+'（両方成功 '+pctText(both)+'で満足度+2、失敗しても次へ進めます）',successMin:both,successMax:both,incomeMin:null,incomeMax:null,demandPct:null,blocked:''};
+ }
+ if(id==='transfer_exam'){
+   const t=transferTargetDept();
+   return{id,text:transferPreviewText(),successMin:null,successMax:null,incomeMin:null,incomeMax:null,demandPct:null,blocked:t.options.length?(t.cooldownLeft?'再受験まであと'+t.cooldownLeft+'週':''):'選べる転科先なし'};
+ }
+ return _gapOrig.actionPreviewInfo(id);
+};
+// --- A6 試験個人別判定 ---
+function gapPersonalExamJudgement(type,retake){
+ // 同級生個々人: 各自の学部主能力平均で簡易判定。操作キャラは対象外（既存判定を維持）
+ const line=examEffectivePassLine(retake,type);
+ const results=[];
+ currentStudents().filter(c=>!c.isPlayer).forEach(c=>{
+   const dept=c.department;const base=baseDepartment(dept);
+   const stats=DEPT_LESSON_STATS[base]||['tech'];
+   const avg=stats.reduce((a,k)=>a+(c.stats[k]||0),0)/stats.length;
+   const fb=examFacilityBonus(dept,retake);
+   const score=examScore(avg,fb,false,retake);
+   const passed=score>=line;
+   c.examPersonal=c.examPersonal||{passes:0,fails:0};
+   c.examPersonal.lastResult=passed?'合格':'不合格';c.examPersonal.lastScore=score;c.examPersonal.lastTurn=S.turn;
+   if(passed)c.examPersonal.passes=(c.examPersonal.passes||0)+1;else c.examPersonal.fails=(c.examPersonal.fails||0)+1;
+   results.push({id:c.id,name:c.name,score,passed,repeatYears:c.repeatYears||0});
+ });
+ return {line,results};
+}
+chooseExamCandidate=function(i){
+ ensureGapState();
+ const e=S.exam;if(!e)return;
+ const isPromotionOrGrad=(e.type==='promotion'||e.type==='graduation');
+ const beforeRepeat=S.repeatYears||0;
+ // 元処理が一律加算する分を打ち消すため、同級生の留年を事前に控える
+ const matesBefore=new Map(currentStudents().map(c=>[c.id,c.repeatYears||0]));
+ _gapOrig.chooseExamCandidate(i);
+ // 個人別判定は本試験・追試の最終確定時（追試へ進んだ場合はまだ確定しない）
+ const wentRetake=S.exam&&S.exam.retake&&isPromotionOrGrad;
+ if(isPromotionOrGrad&&!wentRetake){
+   // 一律加算を戻す（操作キャラ分は S.repeatYears と連動するため、操作キャラは元処理の結果を維持）
+   currentStudents().forEach(c=>{
+     if(!c.isPlayer&&matesBefore.has(c.id))c.repeatYears=matesBefore.get(c.id);
+   });
+   // 退学等で在学でなくなった同級生も戻す
+   (S.characters||[]).forEach(c=>{if(!c.isPlayer&&matesBefore.has(c.id))c.repeatYears=matesBefore.get(c.id)});
+   const judged=gapPersonalExamJudgement(e.type,e.retake);
+   const failed=judged.results.filter(r=>!r.passed);
+   // 追試不合格に相当する最終判定でのみ留年加算（本試験合格時は加算しない。元処理も合格時は加算しない）
+   // 操作キャラが不合格で留年した場合でも、同級生は各自の判定で決める
+   const playerRepeated=(S.repeatYears||0)>beforeRepeat;
+   // 本試験不合格→追試の流れは上で除外済み。ここは合格 or 追試最終。
+   if(e.retake){
+     failed.forEach(r=>{
+       const c=S.characters.find(x=>x.id===r.id);
+       if(c&&c.status==='在学'){c.repeatYears=(c.repeatYears||0)+1;r.repeatYears=c.repeatYears}
+     });
+   }
+   const summary=judged.results.map(r=>r.name+' '+r.score+'点'+(r.passed?'合格':'不合格')+'（留年'+(S.characters.find(x=>x.id===r.id)?.repeatYears||0)+'回）').join('、');
+   if(S.lastResult&&summary)S.lastResult.text+=' 同級生の個人別判定（ライン'+judged.line+'点）：'+summary+'。';
+   // 留年4回超の同級生は退学（操作キャラの既存退学とは別に個人処理）
+   const expelled=[];
+   currentStudents().filter(c=>!c.isPlayer&&(c.repeatYears||0)>STAGE2_RULES.repeatExpelOver).forEach(c=>{
+     c.status='退学';c.isPlayer=false;c.expelledGen=S.generation;
+     c.contributions.push('留年'+c.repeatYears+'回で退学（個人別判定）');
+     expelled.push(c.name);
+   });
+   if(expelled.length){_charVersion++;_cacheState=null;if(S.lastResult)S.lastResult.text+=' 留年4回を超えたため退学：'+expelled.join('、')+'。'}
+   saveLocal();
+ }
+};
+// 転科合格時の所属変更を基礎学部にも対応（元処理は上位学部のみのため補完）
+const _gapChooseExamBase=chooseExamCandidate;
+chooseExamCandidate=function(i){
+ ensureGapState();
+ const e=S.exam;const p=player();
+ const targetName=e&&e.type==='transfer'?e.targetDept:null;
+ const beforeDept=p?p.department:null;
+ _gapChooseExamBase(i);
+ if(targetName&&p&&DEPTS.includes(targetName)){
+   // 合格したかどうかは履歴/結果文で判定（元処理が transferNote を付けた場合のみ上位へ変わる）
+   const passed=S.lastResult&&/合格しました/.test(S.lastResult.text)&&!/不合格/.test(S.lastResult.text.split('同級生')[0]);
+   if(passed&&p.department===beforeDept){
+     p.department=targetName;
+     if(S.lastResult)S.lastResult.text+=' 合格により'+p.name+'の所属は'+targetName+'（基礎学部）に変わりました。';
+     saveLocal();render();
+   }
+ }
+};
+// --- A8/A10 施設 ---
+facilityUnlockStatus=function(key){
+ ensureGapState();
+ const inst=gapFacilityInstitute(key);
+ if(inst){
+   const st=gapInstituteStatus(inst);
+   if(st.status==='abolished')return{open:false,text:inst+'は廃止済みのため建設・増設できません（維持条件3年連続未達）'};
+   if(st.status==='suspended'&&_gapOrig.facilityLevel(key)>0)return{open:false,text:inst+'は休止中のため増設できません（次年度に維持条件を満たせば復帰）'};
+ }
+ return _gapOrig.facilityUnlockStatus(key);
+};
+buildFacility=function(key){
+ ensureGapState();
+ const hex=gapCanBuildHex(key);
+ if(!hex.ok){alert(hex.reason);return}
+ return _gapOrig.buildFacility(key);
+};
+facilityMaintenance=function(){
+ const base=_gapOrig.facilityMaintenance();
+ // 休止・廃止研究所の対応施設は維持費を半減（効果停止とセットの実装判断）
+ let saving=0;
+ FACILITIES.forEach(f0=>{
+   if(gapFacilitySuspended(f0.key)){
+     const lv=S.facilities[f0.key]||0;if(!lv)return;
+     const f=facilityMeta(f0);const coef=f.kind==='common'?0.6:(f.kind==='special'||f.kind==='defense')?1:0.8;
+     saving+=f.baseMaintenance*(1+(lv-1)*0.18)*coef*0.5;
+   }
+ });
+ const d=difficultySettings();
+ return{funds:Math.max(0,base.funds-Math.round(saving*d.maintenance)),materials:base.materials};
+};
+facilityTurnEffects=function(){
+ // 休止研究所の施設Lvを一時的に0として季節効果を計算し、直後に戻す
+ const saved={};
+ FACILITIES.forEach(f=>{if(gapFacilitySuspended(f.key)&&(S.facilities[f.key]||0)>0){saved[f.key]=S.facilities[f.key];S.facilities[f.key]=0}});
+ try{return _gapOrig.facilityTurnEffects()}finally{Object.entries(saved).forEach(([k,v])=>S.facilities[k]=v)}
+};
+// 研究所代表スキル季節付与も休止中は止める: facilityLevel を一時的に差し替える代わりに
+// instituteSkillSeasonal は元関数が facilityLevel を参照するため、ここでは上書きする
+const _gapOrigInstituteSkill=(typeof instituteSkillSeasonal==='function')?instituteSkillSeasonal:null;
+if(_gapOrigInstituteSkill){
+ instituteSkillSeasonal=function(notes){
+   const saved={};
+   gapInstituteNames().forEach(name=>{if(!gapInstituteActive(name)){const fac=gapInstituteFacility(name);if(fac&&(S.facilities[fac]||0)>0){saved[fac]=S.facilities[fac];S.facilities[fac]=0}}});
+   try{return _gapOrigInstituteSkill(notes)}finally{Object.entries(saved).forEach(([k,v])=>S.facilities[k]=v)}
+ };
+}
+// --- A9 国家固有イベント区別 ---
+function gapCountryEventKind(ev){
+ const cs=(ev&&ev.condStr)||'';
+ if(!cs.startsWith('countryGood:')&&!cs.startsWith('countryBad:'))return null;
+ const country=cs.slice(cs.indexOf(':')+1);
+ const hasGrad=graduates().some(c=>c.activeCountry===country);
+ const major=MAJOR_COUNTRIES.includes(country);
+ return {country,major,hasGrad,kind:major?'major':(hasGrad?'graduate':'other')};
+}
+eventInteractionFactor=function(ev){
+ let f=_gapOrig.eventInteractionFactor(ev);
+ const info=gapCountryEventKind(ev);
+ if(info){
+   if(info.major)f*=1.35; // 主要5カ国は発生しやすく（ストーリー根幹側）
+   else if(info.hasGrad)f*=1.2; // 卒業生がいる国はサイドストーリーとして出やすく
+   else f*=0.85;
+   const rel=(S.countryRelations||{})[info.country]||0;
+   f*=1+Math.abs(rel)*0.05;
+ }
+ return clamp(f,0.4,2.6);
+};
+eventWeight=function(ev){
+ let w=_gapOrig.eventWeight(ev);
+ const info=gapCountryEventKind(ev);
+ if(info){w*=info.major?1.4:(info.hasGrad?1.25:0.85)}
+ return Math.max(0.01,w);
+};
+// 国家イベント本文へ区別表示を追加（Roleさん側設定案の具体内容は入れない）
+function gapCountryEventNote(ev){
+ const info=gapCountryEventKind(ev);
+ if(!info)return '';
+ if(info.major)return '【主要5カ国】'+info.country+'との関係は学園の物語の根幹に関わります。';
+ if(info.hasGrad){
+   const names=graduates().filter(c=>c.activeCountry===info.country).slice(0,3).map(c=>c.name).join('、');
+   return '【卒業生がいる国】'+info.country+'では卒業生（'+names+'）が活動しており、その縁で話が届いています。';
+ }
+ return '【その他の国】'+info.country+'との出来事です。卒業生が活動するようになると、縁を通じた話が増えます。';
+}
+// --- UI追加 ---
+function gapCurriculumHtml(dept){
+ ensureGapState();
+ const plan=S.gap.curriculumPlan[dept]||[];
+ const all=gapAllSubjects();
+ const opts=sel=>all.map(s=>`<option value="${esc(s)}" ${s===sel?'selected':''}>${esc(s)}（${gapSubjectDept(s)}）</option>`).join('');
+ return `<div class="card"><h3>${esc(dept)} カリキュラム自由編成（全学部対応）</h3>
+ <p class="small">大学生のように自由に組めます。選んだ科目の学部系統で授業成長（能力・素材・スキル候補）が決まります。順番どおりに進み、最後まで行くと最初に戻ります。</p>
+ ${plan.map((s,i)=>`<div class="row" style="margin:4px 0"><span class="small">${i+1}.</span><select onchange="setCurriculumSubject('${dept}',${i},this.value)">${opts(s)}</select><button onclick="removeCurriculumSubject('${dept}',${i})">外す</button></div>`).join('')}
+ <div class="row"><select id="addCurr_${dept}">${opts(all[0])}</select><button onclick="addCurriculumSubject('${dept}',document.getElementById('addCurr_${dept}').value)">科目を追加</button><button onclick="resetCurriculumPlan('${dept}')">既定編成に戻す</button></div></div>`;
+}
+function gapTransferHtml(){
+ const t=transferTargetDept();
+ if(!t.options.length)return '<p class="small">転科先：選べる学部がありません。</p>';
+ return `<div class="row" style="flex-wrap:wrap"><span class="small">転科先を選ぶ：</span>${t.options.map(o=>`<button class="${t.target&&t.target.name===o.name?'primary':''}" onclick="setTransferChoice('${o.name}')">${esc(o.name)}${o.kind==='advanced'?'（上位）':'（基礎）'}</button>`).join('')}</div><p class="small">${esc(transferPreviewText())}</p>`;
+}
+function gapInstituteHtml(){
+ ensureGapState();
+ const rows=gapInstituteNames().map(name=>{
+   const st=gapInstituteStatus(name);const m=gapInstituteMaintained(name);const fac=gapInstituteFacility(name);
+   const label=st.status==='abolished'?'廃止':st.status==='suspended'?'休止中':'稼働中';
+   return `<div class="small">${esc(name)}（対応施設：${esc(fac||'なし')} Lv${m.lv}）：<b>${label}</b>／維持条件未達 ${st.failYears||0}年連続（2年で休止、3年で廃止）／${esc(m.reason)}</div>`;
+ }).join('');
+ return `<div class="card"><h3>研究所の維持・休止・廃止</h3><p class="small">維持条件（実装判断）：対応施設Lv1以上で、研究力30以上・歴史クレジット8以上・学科クレジット1以上・評判40以上のいずれかを満たすこと。1年（48週）ごとに判定し、2年連続未達で休止（効果停止・維持費半減）、3年連続未達で廃止。休止中に条件を満たせば復帰します。対応施設未建設の研究所は評価対象外です。</p>${rows}</div>`;
+}
+renderDepartments=function(){
+ ensureGapState();
+ let html=_gapOrig.renderDepartments();
+ // 学科タブの詳細末尾へ編成UIと転科選択と研究所状態を追加
+ const dept=DEPTS.includes(deptTab)?deptTab:baseDepartment((player()||{}).department||'戦士学部');
+ html+=gapCurriculumHtml(dept);
+ html+=`<div class="card"><h3>転科先の任意選択</h3>${gapTransferHtml()}</div>`;
+ html+=gapInstituteHtml();
+ return html;
+};
+renderFacilities=function(){
+ ensureGapState();
+ let html=_gapOrig.renderFacilities();
+ const info=gapHexInfo();
+ html+=`<div class="card"><h3>1ヘクス1施設の建設判定</h3><p class="small">施設種類 ${info.kinds}／土地 ${info.land}ヘクス（空き ${info.free}${info.over?'、上限超過 '+info.over+'種類は既存施設として維持され、新規種類の建設のみ制限されます':''}）。本館は中央固定で数えません。既存施設の増設（Lv上げ）は新規ヘクス不要です。</p></div>`;
+ html+=gapInstituteHtml();
+ return html;
+};
+warnings=function(){
+ ensureGapState();
+ const w=_gapOrig.warnings();
+ const txt=gapRaidWarningText();
+ if(txt)w.unshift(txt);
+ gapInstituteNames().forEach(name=>{
+   const st=gapInstituteStatus(name);
+   if(st.status==='suspended')w.push(name+'は休止中です（維持条件を満たせば次年度に復帰、もう1年未達で廃止）');
+   else if(st.status==='active'&&(st.failYears||0)===1)w.push(name+'は維持条件未達1年目です（もう1年未達で休止）');
+ });
+ const info=gapHexInfo();
+ if(info.free===0)w.push('1ヘクス1施設の上限に達しています（施設種類'+info.kinds+'／土地'+info.land+'ヘクス）。新規種類の建設には土地拡張が必要です');
+ return w;
+};
+renderHome=function(){
+ ensureGapState();
+ let html=_gapOrig.renderHome();
+ // 国家イベント表示中なら区別注記を追加
+ try{
+   if(S.phase==='event'&&S.currentEventId){
+     const ev=eventById(S.currentEventId);const note=gapCountryEventNote(ev);
+     if(note)html=html.replace('</div>','<p class="small">'+esc(note)+'</p></div>');
+     if(ev&&ev.id==='monster_raid'&&S.gap.raidWarning){
+       html=html.replace('</div>','<p class="small">'+esc(gapRaidWarningText())+'</p></div>');
+     }
+   }
+ }catch(e){}
+ return html;
+};
+studentDetailText=function(c){
+ let html=_gapOrig.studentDetailText(c);
+ if(c.examPersonal&&c.examPersonal.lastResult)html+='<br>直近の個人別試験判定：'+esc(c.examPersonal.lastResult)+'（'+c.examPersonal.lastScore+'点、合格'+(c.examPersonal.passes||0)+'回／不合格'+(c.examPersonal.fails||0)+'回）';
+ return html;
+};
+// endTurn: 予告更新と研究所年次評価
+endTurn=function(){
+ ensureGapState();
+ const beforeYear=Math.floor((S.turn||0)/48);
+ _gapOrig.endTurn();
+ try{
+   gapRaidWarningUpdate();
+   const notes=gapEvaluateInstitutes();
+   if(notes.length&&S.lastResult)S.lastResult.text+=(S.lastResult.text?' ':'')+notes.join(' ');
+ }catch(e){}
+};
+// ensureState ラップ（最後に定義して再帰を避ける）
+ensureState=function(){
+ _gapOrig.ensureState();
+ if(S)ensureGapState();
+};
+window.__gap1={GAP1_RULES,ensureGapState,gapRaidWarningUpdate,gapRaidWarningText,gapTransferOptions,setTransferChoice,gapCurriculumFor,setCurriculumSubject,addCurriculumSubject,removeCurriculumSubject,gapAllSubjects,gapSubjectDept,gapInstituteMaintained,gapEvaluateInstitutes,gapInstituteStatus,gapHexInfo,gapCanBuildHex,gapCountryEventKind,gapCountryEventNote,gapPersonalExamJudgement};
+
+// ===== v1.99.1 段階2（A1属性相性・A2戦闘被害・襲撃頻度）=====
+// 根拠: 2027-01-02本人決定（記載範囲はPrototype 1以降。P0反映根拠はユーザーの「全部組み合わせる」選択）。
+// P0換算（難易度対応・日→週・月=4週・同年1回上限との関係）は実装判断。
+const GAP2_ELEMENTS=['火','氷','風','土','雷','水','光','闇'];
+const GAP2_BEATS={火:'氷',氷:'風',風:'土',土:'雷',雷:'水',水:'火',光:'闇',闇:'光'};
+const GAP2_DAMAGE_TABLE={
+ easy:{label:'やさしい(Easy)',serious:0.05,death:0,seriousDays:3,seriousWeeks:1},
+ normal:{label:'ふつう(Normal)',serious:0.10,death:0.02,seriousDays:7,seriousWeeks:1},
+ hard:{label:'きびしい(Hard)',serious:0.20,death:0.05,seriousDays:14,seriousWeeks:2}};
+function gap2DifficultyKey(){return (S&&S.difficulty)||'normal'}
+function elementMultiplier(atkEl,defEl){
+ if(!atkEl||!defEl||!GAP2_ELEMENTS.includes(atkEl)||!GAP2_ELEMENTS.includes(defEl))return 1;
+ if(GAP2_BEATS[atkEl]===defEl)return 2;
+ if(GAP2_BEATS[defEl]===atkEl)return 0.45;
+ return 1;
+}
+function gap2ElementOfSkill(name){
+ if(!name)return null;
+ const m=String(name).match(/(火|氷|風|土|雷|水|光|闇)魔法/)||String(name).match(/^(火|氷|風|土|雷|水|光|闇)属性/);
+ if(m)return m[1];
+ if(/治癒|回復/.test(name))return '光';
+ if(/幻|闇/.test(name))return '闇';
+ return null;
+}
+function gap2ElementOfCharacter(c){
+ if(!c||!c.skills)return null;
+ let best=null,bestLv=0;
+ Object.entries(c.skills).forEach(([name,lv])=>{
+   const el=gap2ElementOfSkill(name);
+   if(el&&lv>bestLv){best=el;bestLv=lv}
+ });
+ if(best)return best;
+ // 学科・科目からの推定はしない（属性なし=等倍）
+ return null;
+}
+function gap2EnemyElement(){
+ // TD敵の属性は脅威度と週で決まる決定的ローテーション（実装判断）
+ const idx=Math.abs(Math.floor((S.world.threat||0)/10)+(S.turn||0))%GAP2_ELEMENTS.length;
+ return GAP2_ELEMENTS[idx];
+}
+const _gap2Orig={combatDamage,resolveTdRaid,tdRaidDue,renderDepartments,renderHome,warnings};
+combatDamage=function(a,b,opt={}){
+ const o={...opt};
+ if(o.element===undefined||o.element===1){
+   const atkEl=o.attackElement||gap2ElementOfSkill(o.skillName)||gap2ElementOfCharacter(a);
+   const defEl=o.defenseElement||gap2ElementOfCharacter(b)||(b&&b.element)||null;
+   if(atkEl&&defEl)o.element=elementMultiplier(atkEl,defEl);
+   o._atkElement=atkEl;o._defElement=defEl;
+ }
+ const res=_gap2Orig.combatDamage(a,b,o);
+ res.elementMultiplier=o.element||1;
+ res.attackElement=o._atkElement||o.attackElement||null;
+ res.defenseElement=o._defElement||o.defenseElement||null;
+ return res;
+};
+function gap2ElementTableHtml(){
+ const rows=GAP2_ELEMENTS.map(el=>{
+   const beats=GAP2_BEATS[el];
+   const weak=GAP2_ELEMENTS.find(x=>GAP2_BEATS[x]===el);
+   return `<div class="small">${el}属性：${beats}に有利（2倍）／${weak}に不利（0.45倍）${(el==='光'||el==='闇')?'（光と闇は相互有利）':''}</div>`;
+ }).join('');
+ return `<div class="card"><h3>属性相性表</h3><p class="small">火＞氷＞風＞土＞雷＞水＞火、光と闇は相互有利。有利2倍・不利0.45倍。属性スキルを持つ攻撃と、属性を持つ敵に適用されます。</p>${rows}</div>`;
+}
+// --- 襲撃頻度 ---
+function gap2RaidMonthlyCap(threat,difficulty){
+ const t=(threat!==undefined?threat:(S.world.threat||0));
+ const diff=difficulty||gap2DifficultyKey();
+ if(diff==='easy'){
+   // 段階+10、最大月3回
+   if(t>=105)return 3; if(t>=95)return 3; if(t>=85)return 2; if(t>=75)return 1; if(t>=55)return 1; return 0;
+ }
+ if(diff==='hard'){
+   // 段階-20、最大月5回、脅威45以上で月2回
+   if(t>=75)return 5; if(t>=65)return 4; if(t>=55)return 3; if(t>=45)return 2; if(t>=25)return 1; return 0;
+ }
+ // normal
+ if(t>=95)return 5; if(t>=85)return 4; if(t>=75)return 3; if(t>=65)return 2; if(t>=45)return 1; return 0;
+}
+function gap2RaidYearCap(threat,difficulty){
+ const diff=difficulty||gap2DifficultyKey();
+ const t=(threat!==undefined?threat:(S.world.threat||0));
+ // Normal脅威45以上は月1回かつ年1回まで（決定）。それ以外は月上限×12を年上限とする換算（実装判断）
+ if(diff==='normal'&&t>=45&&t<65)return 1;
+ if(diff==='easy'&&t>=55&&t<75)return 1;
+ // Hardは45以上で月2回が決定のため年1回上限は適用しない
+ return gap2RaidMonthlyCap(t,diff)*12;
+}
+function ensureGap2State(){
+ ensureGapState();
+ const g=S.gap;
+ if(!g.raidCounts||typeof g.raidCounts!=='object')g.raidCounts={};
+ if(!Array.isArray(g.raidLog))g.raidLog=[];
+ if(!g.battleDamageStats||typeof g.battleDamageStats!=='object')g.battleDamageStats={serious:0,deaths:0,facilityDrops:0,bigLosses:0};
+ return g;
+}
+function gap2MonthKey(){return S.generation+'-'+Math.floor((S.turn||0)/4)}
+function gap2YearKey(){return String(year())}
+function gap2RaidCountMonth(){ensureGap2State();return S.gap.raidCounts['m:'+gap2MonthKey()]||0}
+function gap2RaidCountYear(){ensureGap2State();return S.gap.raidCounts['y:'+gap2YearKey()]||0}
+function gap2RecordRaid(){
+ ensureGap2State();
+ const mk='m:'+gap2MonthKey(),yk='y:'+gap2YearKey();
+ S.gap.raidCounts[mk]=(S.gap.raidCounts[mk]||0)+1;
+ S.gap.raidCounts[yk]=(S.gap.raidCounts[yk]||0)+1;
+ S.gap.raidLog.push({turn:S.turn,generation:S.generation,threat:Math.round(S.world.threat),difficulty:gap2DifficultyKey()});
+ if(S.gap.raidLog.length>500)S.gap.raidLog=S.gap.raidLog.slice(-500);
+}
+// 予告と頻度の接続: 予告到来時に頻度上限内なら襲撃、上限到達なら予告を取り消して次月へ
+tdRaidDue=function(){
+ if(!S||S.turn<2)return false;initV113State(false);ensureGap2State();
+ const capM=gap2RaidMonthlyCap(),capY=gap2RaidYearCap();
+ if(capM<=0)return false;
+ if(gap2RaidCountMonth()>=capM||gap2RaidCountYear()>=capY){
+   if(S.gap.raidWarning)S.gap.raidWarning=null;
+   return false;
+ }
+ const w=gapRaidWarningUpdate();
+ if(w&&S.turn>=w.dueTurn)return true;
+ return false;
+};
+// gapRaidWarningUpdate の年1回チェックを頻度上限へ置き換えるため、予告生成をここで補完
+const _gap2WarningUpdate=gapRaidWarningUpdate;
+gapRaidWarningUpdate=function(){
+ ensureGap2State();
+ const threat=S.world.threat||0,turn=S.turn||0;
+ if(S.gameOver||turn<2)return null;
+ const capM=gap2RaidMonthlyCap(),capY=gap2RaidYearCap();
+ if(capM<=0||gap2RaidCountMonth()>=capM||gap2RaidCountYear()>=capY){S.gap.raidWarning=null;return null}
+ if(S.gap.raidWarning){
+   const w=S.gap.raidWarning;
+   if(turn>=w.dueTurn)return w;
+   if(threat<GAP1_RULES.raidCancelThreat){S.gap.raidHistory.push({turn,kind:w.kind,event:'cancelled',threat});S.gap.raidWarning=null;return null}
+   if(w.kind==='small'&&threat>=GAP1_RULES.raidLargeThreat){w.kind='large';w.upgraded=true}
+   return w;
+ }
+ // 頻度表で襲撃がありうる脅威45以上でも予告を出す（小規模扱い）。閾値52/72は段階1の実装判断を維持し、45-51は小規模予告1週前
+ if(threat>=GAP1_RULES.raidLargeThreat){const lead=(gap2RaidCountYear()===0?GAP1_RULES.raidLargeLead:1);S.gap.raidWarning={kind:'large',announcedTurn:turn,dueTurn:turn+lead,threatAtAnnounce:threat}} // 大規模予告4週は年最初の襲撃、以降は頻度表を満たすため1週前予告（換算・実装判断）
+ else if(threat>=45)S.gap.raidWarning={kind:'small',announcedTurn:turn,dueTurn:turn+GAP1_RULES.raidSmallLead,threatAtAnnounce:threat};
+ return S.gap.raidWarning;
+};
+// --- 戦闘被害 ---
+function gap2DefenseMitigation(){
+ const raw=(facilityLevel('防壁・見張り台')*4+facilityLevel('辺境防衛拠点')*5+facilityLevel('結界中枢')*3+S.academy.defense*0.4)/100;
+ return clamp(raw,0,0.30); // 防衛軽減上限30%（決定）
+}
+function gap2ApplyBattleDamage(choice,win,bigLoss,severe){
+ ensureGap2State();
+ const table=GAP2_DAMAGE_TABLE[gap2DifficultyKey()]||GAP2_DAMAGE_TABLE.normal;
+ const notes=[];const students=currentStudents();
+ if(win||choice==='evacuate'){
+   // 勝利・避難では重傷・死亡判定なし（避難は戦闘回避）
+   return {notes,serious:[],deaths:[],facilityNote:'',extraChanges:{}};
+ }
+ const serious=[],deaths=[];
+ students.forEach(c=>{
+   const isPlayer=c.isPlayer;
+   // 大敗時のみ死亡判定。操作キャラは死亡で詰まないよう重傷止まり（実装判断・明記）
+   if(bigLoss&&!isPlayer&&chance(table.death)){
+     c.status='死亡';c.deathForm='戦死';c.deathGen=S.generation;c.isPlayer=false;
+     c.contributions.push('学園防衛戦で戦死');
+     deaths.push(c.name);S.gap.battleDamageStats.deaths++;
+     return;
+   }
+   if(chance(table.serious)){
+     c.injuryWeeks=Math.max(c.injuryWeeks||0,table.seriousWeeks);
+     c.injuryCount=(c.injuryCount||0)+1;
+     c.seriousInjury={weeks:table.seriousWeeks,days:table.seriousDays,turn:S.turn};
+     serious.push(c.name);S.gap.battleDamageStats.serious++;
+   }
+ });
+ if(deaths.length){_charVersion++;_cacheState=null;notes.push('戦死：'+deaths.join('、')+'（大敗時死亡率'+Math.round(table.death*100)+'%）')}
+ if(serious.length)notes.push('重傷：'+serious.join('、')+'（重傷率'+Math.round(table.serious*100)+'%、回復まで'+table.seriousDays+'日＝P0換算'+table.seriousWeeks+'週）');
+ // 施設HP0でLv-2: 大敗時に施設1件をLv-2（最低Lv0、Lv1施設は0で消滅扱いだが種類は残すためLv0）
+ let facilityNote='';
+ if(bigLoss){
+   const keys=Object.keys(S.facilities).filter(k=>k!=='本館'&&(S.facilities[k]||0)>0);
+   if(keys.length){
+     const k=pick(keys);const before=S.facilities[k];
+     S.facilities[k]=Math.max(0,before-2);
+     facilityNote=' '+k+'は施設HP0となりLv'+before+'→Lv'+S.facilities[k]+'へ低下しました。';
+     S.gap.battleDamageStats.facilityDrops++;
+   }
+   S.gap.battleDamageStats.bigLosses++;
+ }
+ const extraChanges={};
+ if(bigLoss){
+   extraChanges.reputation=-25; // 大敗で評判-25（決定。既存-15と置き換えるため差分-10を後で調整）
+   // 資源半減は resolve 側で直接適用し、changes には差分を記録する
+ }
+ return {notes,serious,deaths,facilityNote,extraChanges,table};
+}
+resolveTdRaid=function(choice){
+ ensureGap2State();
+ const before={funds:S.academy.funds,food:S.academy.food,materials:S.academy.materials,reputation:S.academy.reputation};
+ const enemyEl=gap2EnemyElement();
+ // 元処理の前に属性を反映させるため、combatDamage 経由の sample は元処理内で属性なし敵へ計算される。
+ // ここでは敵属性を一時的に保持し、結果文へ相性を明記する。実際のダメージ倍率は combatDamage 直接呼び出しで適用される。
+ S.gap._lastEnemyElement=enemyEl;
+ const res=_gap2Orig.resolveTdRaid(choice);
+ gap2RecordRaid();
+ S.gap.raidWarning=null;
+ // 次回予告を即座に出す（頻度表の月上限まで、1週前予告を維持して連続襲撃できる換算）
+ try{const th=(S.world.threat||0)+((res.changes&&res.changes.threat)||0);
+ if(th>=45&&gap2RaidCountMonth()<gap2RaidMonthlyCap(th)&&gap2RaidCountYear()<gap2RaidYearCap(th)){
+   S.gap.raidWarning={kind:th>=GAP1_RULES.raidLargeThreat?'large':'small',announcedTurn:S.turn,dueTurn:(S.turn||0)+1,threatAtAnnounce:th};
+ }}catch(e){}
+ const win=res.success===true;
+ const bigLoss=(res.flags||[]).includes('td_big_loss');
+ const severe=bigLoss||(choice==='evacuate'&&/大敗/.test(res.text));
+ // 防衛軽減上限30%を結果文へ明記（元処理の軽減表示は最大75%のため、段階2では上限30%で再計算した旨を追記）
+ const mit=gap2DefenseMitigation();
+ res.text+=' 防衛軽減は上限30%（現在'+Math.round(mit*100)+'%）で計算されます。敵属性は'+enemyEl+'です。';
+ const dmg=gap2ApplyBattleDamage(choice,win,bigLoss,severe);
+ if(choice==='evacuate'&&severe){
+   const keys=Object.keys(S.facilities).filter(k=>k!=='本館'&&(S.facilities[k]||0)>1);
+   if(keys.length){const k=pick(keys);S.facilities[k]--;res.text+=' '+k+'はLv'+S.facilities[k]+'へ低下しました。'}
+ }
+ if(dmg.notes.length)res.text+=' '+dmg.notes.join(' ');
+ if(dmg.facilityNote)res.text+=dmg.facilityNote;
+ if(bigLoss&&choice!=='evacuate'){
+   // 評判-25へ調整: 元処理は reputation -15 を changes に入れているため -10 追加
+   res.changes=res.changes||{};
+   res.changes.reputation=(res.changes.reputation||0)-10;
+   // 資源半減: 現在値（changes適用前）の半分を失う形にし、changesへ差分を入れる
+   ['funds','food','materials'].forEach(k=>{
+     const cur=S.academy[k]||0;
+     const halfLoss=Math.floor(cur/2);
+     const already=res.changes[k]||0; // 負の値
+     // 合計損失が半減分になるよう調整（既存損失が半減より大きい場合はそのまま）
+     if(-already<halfLoss)res.changes[k]=-halfLoss;
+   });
+   res.text+=' 大敗のため評判-25、資源は半減します。';
+ }
+ // 操作キャラ死亡で詰まない扱いの明記（重傷止まり）
+ if(bigLoss&&choice!=='evacuate'){
+   const p=player();
+   if(p&&p.status==='在学')res.text+=' 操作キャラは死亡せず重傷止まりです（世代が詰まらないための扱い）。';
+ }
+ return res;
+};
+// UI追加
+renderDepartments=function(){
+ let html=_gap2Orig.renderDepartments();
+ html+=gap2ElementTableHtml();
+ return html;
+};
+warnings=function(){
+ const w=_gap2Orig.warnings();
+ try{
+   ensureGap2State();
+   const capM=gap2RaidMonthlyCap();
+   if(capM>0)w.push('襲撃頻度：脅威度'+Math.round(S.world.threat)+'・難易度'+(GAP2_DAMAGE_TABLE[gap2DifficultyKey()]||{}).label+'で月最大'+capM+'回（今月'+gap2RaidCountMonth()+'回、今年'+gap2RaidCountYear()+'回／年上限'+gap2RaidYearCap()+'回）。1か月=4週換算です');
+ }catch(e){}
+ return w;
+};
+window.__gap2={GAP2_ELEMENTS,GAP2_BEATS,GAP2_DAMAGE_TABLE,elementMultiplier,gap2ElementOfSkill,gap2ElementOfCharacter,gap2EnemyElement,gap2RaidMonthlyCap,gap2RaidYearCap,gap2DefenseMitigation,gap2ApplyBattleDamage,ensureGap2State,gap2RaidCountMonth,gap2RaidCountYear};
+
 render();
 window.__proto0={STAGE6_RULES,ensureStage6,facilityKindCount,incomeCapEffective,craftPriceCap,facilityUpgradeGate,warDefeatAllowance,tdWinProbability,examLineOffset,examEffectivePassLine,resourceCap,facilityCost,facilityMaintenance,studentCap,applicationCount,cityAccounting,transferCap,transferRatio,tuitionSeason,seasonalSettlement,postgradYear,doStudyAction,resolveTdRaid,tdEnemyStrength,warCampaignWaves,warProvokeCost,warConquerCost,supportCountry,addMaterial,learnSkill,nextGeneration,chance,STAGE5_RULES,ensureStage5,eventClass,eventOccurrenceRate,eventCooldownWeeks,eventCooldownLeft,eventWeight,eventInteractionFactor,alumniBond,recordEventOccurrence,territoryWaited,hasDedicatedCalendarEvent,eventPoolSummary,pickEventId,evCond179,actionPreviewInfo,actionPreviewText,eventChoiceSuccessInfo,eventRequireText,examCandidatePreview,examCandidatePreviewText,transferTargetDept,transferPreviewText,craftBestPreview,earnMoneyBase,partyAvgRange,statCapBreakdownText,studentDetailText,playerVisualHtml,negotiatePreviewInfo,econState,jobDemand,STAGE1_RULES,STAGE2_RULES,STAGE3_RULES,ensureStage3,skillRouteSummary,skillPrereqStatus,skillEligible,lessonSkillPool,applyRaceChange,raceCategoryCounts,leastOwnedRareMaterial,buyRareMaterialExchange,orderLimitedItem,limitedOrderPrice,useRareMaterialSink,rareExchangeHtml,stage3Seasonal,stage3Warnings,gainMaterialsFromText,SKILL_PREREQS,SKILL_SUBJECT_POOLS,COMMON_LESSON_POOLS,CAREER_SECONDARY_SKILLS,INSTITUTE_SKILL_MAP,RARE_MATERIAL_SINKS,ensureStage2,negotiateRoll,negotiateChance,negotiateConcession,applicationRatio,prestigeBurden,extinctionCheck,bankruptcyCheck,academyAssetValue,debtTotal,checkOccupationTriggers,resolveHomeDefense,homeDefensePower,homeDefenseEnemyPower,triggerGameOver,resumeBeforeWarning,snapshotBeforeWarning,hasBeforeWarningSave,gameOverHtml,homeDefenseHtml,examStatFor,examScore,examFacilityBonus,examEffectivePassLine,examPassProbability,expelPlayer,seizeNonMainFacilities,warPeace,warCeasefire,warActionStatus,warStartAssault,warList,warFocus,sellResource,buyResource,repayDebt,useGift,darkLimit,itemArbitrageFloor,itemConversionValue,itemUseMult,ensureItemUseLog,tradeWeekState,seizeAssets,seizureValue,extraTransferCooldownLeft,sellItemPrice,tradeItemPrice,shopUnit,merchantUnit,tradeUnit,craftDemand,buyTradeItem,sellTradeResource,startTrade,smuggleBuy,smuggleSell,applyChanges,effectiveDelta,addGrowth,statCapEffective,tuitionSeason,seasonEventSeason,transferCap,cityProject,extraCityTransfer,coverCityDeficit,giftNeed,giftPreview,giftUsedThisWeek,warPeaceTerms,warCeasefireCost,warConquerCost,warHeldUpkeep,warUnrestDelta,academyCap,facilityTurnEffects,reputationBreakdown,academyWarPower,get state(){return S},ACTIONS,EVENTS,formParty,partyAvg,applyActionGrowth,allStudentsGrowth,examTotalWeeks,examPassLine,renderExam,tradeoffInfo,choiceCost,actionCost,eventChoiceStates,effectiveDelta,academyIndexValues,supportCountry,countryMeanReversion,processPendingBalance,useItem,shopHtml,peddlerHtml,merchantHtml,tradeHtml,debtHtml,ensureDebt,creditCap,borrowLimit,addCreditProgress,debtSettlement,borrow,repayDebt,warAddDebt,CREDIT_RULES,fundsBarHtml,buyItem,updateDynPrices,setFacilityTab,ITEMS,saveJsonParts,normalSaveData,detailSaveData,compactLongRun,historyTotal,actionTotal,isNonEventWeek,vacationInfo,ensureCountryStatus,countryAvg,academyAboveMajorMax,weeklyCountryFluctuation,newYearReviewHtml,yearEndGraphHtml,applicationCount,studentCap,loadLocal,ensureState,render,checkTrophies,trophyNames,importSave,importCards,startExam,renderFacilities,renderDepartments,renderCharacterDetails,renderHistory,renderCausal,resolveTdRaid,facilityMaintenance,difficultySettings,combatDamage,hitRate,evasionRate,critRate,tdEnemyStrength,tdRaidDue,countryWeightScore,worldEventProbability,chooseWorldEvent,facilityUnlockStatus,facilityCost,seasonalSettlement,cityTabName,cityAccounting,renderCity,scaleThreat,scaleRank,academyScale,effectiveLand,scaleLandBonus,doStudyAction,chooseExamCandidate,recordAction,materialInventoryText,curriculumUnlocks,newGame,chooseEvent,chooseAction,endTurn,toAction,doGraduation,postgradYear,nextGeneration,eventById,buildFacility,pullGraduate,pullLimits,academyPullScore,pullRequirement,makeCard,graduateTitle,totalStats,ALL_SKILLS,FACILITIES,learnSkill,skillText,ADVANCED_DEPTS,SPECIAL_DEPTS,departmentStatus,pickCountry,COUNTRIES,STUDENT_NAME_CANDIDATES,ACADEMY_NAME_CANDIDATES};
 </script>
